@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ironroad</title>
-<meta name="claude:search" content="Ironroad is a turn-based roguelite RPG played in the browser. You pick a class, descend fifteen floors, and fight animated side-view battles on a pixel-art stage with telegraphed enemy moves, damage numbers and sound. Every weapon, piece of armor and monster is generated fresh each run: weapon types attack differently and are drawn differently, and rarer gear rolls its own powers. Dark dungeon look in ink and brass. Dungeon crawler, loot game, buildable RPG.">
+<meta name="claude:search" content="Ironroad is a turn-based roguelite RPG played in the browser. You pick a class, descend fifteen floors, and fight animated side-view battles on a pixel-art stage with enemies that visibly wind up their heavy blows, damage numbers and sound. Every weapon, piece of armor and monster is generated fresh each run: weapon types attack differently and are drawn differently, and rarer gear rolls its own powers. Dark dungeon look in ink and brass. Dungeon crawler, loot game, buildable RPG.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -1213,6 +1213,7 @@ function drawActor(a,dim){
   cx.globalAlpha=1;
   if(a.fire&&Math.random()<.5)parts.push({x:xb+Math.random()*bw,y:y+h*.3+Math.random()*h*.6,vx:Math.random()*.2-.1,vy:-.5,g:-.004,life:0,max:450,c:['#ffe08a','#ff9a3a','#e0482a'][Math.random()*3|0],s:Math.random()<.4?2:1});
   if(a.shield){cx.globalAlpha=.55+Math.sin(T/120)*.2;cx.strokeStyle=a.shieldCol||'#9fd8ff';cx.lineWidth=1;cx.beginPath();cx.ellipse(a.x+a.dx,a.y-h/2,bw*.62,h*.6,0,0,7);cx.stroke();cx.globalAlpha=1;}
+  if(a.menace){glow(a.x,a.y-actH(a)/2,actH(a)*(.75+Math.sin(T/110)*.12),'#ff2a1a',.55);}
   if((a.menace||a.rage)&&Math.random()<(a.menace?.7:.35))parts.push({x:xb+Math.random()*bw,y:a.y-(a.rage?Math.random()*h*.6:0),vx:0,vy:-.6-Math.random()*.6,g:0,life:0,max:500,c:Math.random()<.5?'#ff2a1a':'#ff8a52',s:Math.random()<.3?2:1});
   if(s.tipC&&a.alpha>.5&&Math.random()<.35)parts.push({x:x+s.tip[0]*sc+Math.random()*sc*2,y:y+s.tip[1]*sc+Math.random()*sc*3,vx:Math.random()*.2-.1,vy:-.35,g:-.003,life:0,max:420,c:Math.random()<.5?s.tipC:'#fff',s:1});
   if(s.orb&&a.alpha>.5){const an=T/520+a.ph,oxx=a.x+a.dx+Math.cos(an)*bw*.66,oyy=a.y+a.dy-h*.42+Math.sin(an*2)*5;glow(oxx,oyy,8,s.orb,.75);cx.fillStyle=s.orbG;cx.fillRect(Math.round(oxx)-1,Math.round(oyy)-1,2,2);if(Math.random()<.25)parts.push({x:oxx,y:oyy,vx:0,vy:.05,g:0,life:0,max:380,c:s.orb,s:1});}
@@ -1468,12 +1469,8 @@ function renderTop(){
   $('bSnd').classList.toggle('on',meta.sound);$('bSnd').setAttribute('aria-pressed',meta.sound);$('bSnd').textContent=meta.sound?'Sound on':'Sound off';
 }
 function renderIntent(){
-  const el=$('intent'),R=S.run;
-  if(!R||S.screen!=='combat'||!R.e){el.hidden=true;return;}
-  const e=R.e,d=derive(),est=m=>reduce(e.atk*m,e.pierce?d.arm/2:d.arm);
-  el.hidden=false;el.className=e.intent==='crush'&&!e.frozen?'crush':'';
-  el.innerHTML='<small>Enemy’s next move</small>'+(e.frozen?'Loses its turn':{strike:'Strike for about '+est(1),windup:'Winding up a big hit',crush:'Crushing blow, about '+est(CRUSH)+'. Guard!',brace:'Brace: halves your hits'}[e.intent]);
-  actors.e.menace=e.intent==='crush';
+  const el=$('intent'),R=S.run;el.hidden=true;
+  if(R&&S.screen==='combat'&&R.e)actors.e.menace=R.e.intent==='crush'&&!R.e.frozen;
 }
 const cmd=(a,v,key,icon,title,sub,dis,cls='')=>`<button class="cmd ${cls}" data-a="${a}" data-v="${v}" ${dis?'disabled':''}>${key?`<span class="k">${key}</span>`:''}<b>${icon||''}${title}</b><small>${sub}</small></button>`;
 function renderBar(){
