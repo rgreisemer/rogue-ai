@@ -652,22 +652,34 @@ const dep=()=>S.run.floor+(S.run.loop||0)*15;
 const LAST_FLOOR=15, HARD_HP=1.3, HARD_ATK=1.28, CRUSH=2.4;
 
 /* ---------- rules ---------- */
+/* Class talents: permanent, per class, bought with points from class levels. Class XP is the XP you earn on runs as that class. */
+const TFX={atkP:v=>`+${v}% strike damage`,crit:v=>`+${v}% crit chance`,critM:v=>`+${Math.round(v*100)}% crit damage`,leech:v=>`+${v}% life steal`,dodge:v=>`+${v}% dodge`,st_mig:v=>`+${v} starting Might`,st_fin:v=>`+${v} starting Finesse`,st_arc:v=>`+${v} starting Arcana`,st_vit:v=>`+${v} starting Vitality`,hpP:v=>`+${v}% maximum health`,coinsP:v=>`+${v}% coins`,armF:v=>`+${v} armor`,xpP:v=>`+${v}% experience`,pot:v=>`potions heal ${v}% more of your health`,potions:v=>`+${v} starting potion${v>1?'s':''}`,mp:v=>`+${v} maximum mana`,mpr:v=>`+${v} mana each turn`,shards:v=>`+${v} starting shards`,regen:v=>`+${v} health each turn`,thorns:v=>`+${v} damage reflected`};
+const TALENTS={
+  blade:[['Edge',[['Honed','atkP',4],['Killer Instinct','crit',3],['Bloodletting','leech',2],['Executioner’s Eye','critM',.08]]],['Footwork',[['Light Feet','dodge',2],['Drilled','st_fin',1],['Thick Skin','hpP',4],['Scavenger','coinsP',8]]],['Grit',[['Hardened','armF',1],['Veteran','xpP',6],['Field Medic','pot',5],['Packed Bag','potions',1]]]],
+  hexer:[['Lore',[['Attunement','st_arc',1],['Deep Well','mp',3],['Flow','mpr',1],['Keen Mind','crit',3]]],['Blight',[['Leeching Hex','leech',2],['Malice','atkP',4],['Brittle Foes','critM',.08],['Hoarder','shards',2]]],['Ward',[['Warded','armF',1],['Vital Sigil','hpP',4],['Mending','regen',1],['Scholar','xpP',6]]]],
+  warden:[['Bulwark',[['Plated','armF',1],['Stout','hpP',5],['Barbs','thorns',1],['Unbroken','regen',1]]],['Might',[['Heavy Arm','atkP',4],['Drilled','st_mig',1],['Crushing','critM',.08],['Bloodied','leech',2]]],['Provision',[['Field Medic','pot',5],['Packed Bag','potions',1],['Quartermaster','coinsP',8],['Veteran','xpP',6]]]]};
+const TAL_MAX=3,TAL_C=['#e0aa45','#74c992','#c08fff'];
+const talNodes=cls=>TALENTS[cls].flatMap(([bn,ns],b)=>ns.map(([n,fx,v],t)=>({id:cls[0]+b+t,n,fx,v,b,t,bn})));
+function talOf(cls){meta.tal=meta.tal||{};return meta.tal[cls]||(meta.tal[cls]={xp:0,sp:{}});}
+function lvlOf(xp){let L=0;while(xp>=60*(L+1)){xp-=60*(L+1);L++;}return {L,into:xp,need:60*(L+1)};}
+const talPts=cls=>{const t=talOf(cls);return lvlOf(t.xp).L-Object.values(t.sp).reduce((a,b)=>a+b,0);};
+function tal(fx,cls){cls=cls||(S.run&&S.run.cls);if(!cls||!meta.tal||!meta.tal[cls])return 0;const sp=meta.tal[cls].sp;let v=0;for(const nd of talNodes(cls))if(nd.fx===fx&&sp[nd.id])v+=nd.v*sp[nd.id];return v;}
 function derive(){
   const p=S.run.p, g={atk:0,arm:0,hp:0,mig:0,fin:0,arc:0,vit:0,crit:0,leech:0,burn:0,chill:0,regen:0,thorns:0};
   for(const s of SLOTS){const it=p.gear[s];if(it)for(const k in it.mods)g[k]+=it.mods[k];}
   const d={...g};
   for(const k of ['mig','fin','arc','vit'])d[k]=p[k]+g[k];
-  d.arm=Math.round(g.arm*(1+(has('w1')?.2:0)+.2*(p.fort||0)))+(has('h9')?d.arc:0);
-  d.maxHp=Math.max(10,Math.round((28+d.vit*7+g.hp+meta.up.vigor*8)*(1+(has('w7')?.15:0)+(aug('giant')?.25:0)+(pwr('titan')?.12:0))));
-  d.maxMp=8+d.arc*2;
-  d.crit=Math.min(75,5+d.fin*1.5+g.crit+(has('b1')?10:0)+(p.gear.weapon&&wkind(p.gear.weapon)==='rapier'?10:0));
-  d.dodge=Math.min(50,d.fin+(has('b7')?8:0)+(aug('step')?10:0)+(pwr('slip')?8:0));
-  d.leech=Math.min(30,g.leech+(aug('blood')?6:0)+(pwr('thirst')?8:0)); d.chill=Math.min(35,g.chill);
+  d.arm=Math.round(g.arm*(1+(has('w1')?.2:0)+.2*(p.fort||0)))+(has('h9')?d.arc:0)+tal('armF');
+  d.maxHp=Math.max(10,Math.round((28+d.vit*7+g.hp+meta.up.vigor*8)*(1+(has('w7')?.15:0)+(aug('giant')?.25:0)+(pwr('titan')?.12:0)+tal('hpP')/100)));
+  d.maxMp=8+d.arc*2+tal('mp');
+  d.crit=Math.min(75,5+tal('crit')+d.fin*1.5+g.crit+(has('b1')?10:0)+(p.gear.weapon&&wkind(p.gear.weapon)==='rapier'?10:0));
+  d.dodge=Math.min(50,tal('dodge')+d.fin+(has('b7')?8:0)+(aug('step')?10:0)+(pwr('slip')?8:0));
+  d.leech=Math.min(30,tal('leech')+g.leech+(aug('blood')?6:0)+(pwr('thirst')?8:0)); d.chill=Math.min(35,g.chill);
   d.burn=g.burn+(aug('brand')?3:0);
-  d.thorns=g.thorns+(aug('barb')?4:0)+(has('w3')?Math.round(d.arm*.3):0);
-  d.strike=Math.round((g.atk+d.mig)*(1+(has('b4')||has('w4')?.15:0)+(aug('whet')?.15:0)))+(pwr('colossus')?Math.round(d.maxHp*.04):0);
-  d.spell=1+(has('h1')?.15:0)+(pwr('attune')?.12:0); d.mpr=2+(has('h7')?2:0)+(aug('font')?2:0);
-  d.critM=aug('keen')?2.25:1.75; d.guard=aug('bulw')?.25:.5; d.pot=aug('alch')?.6:.35;
+  d.thorns=tal('thorns')+g.thorns+(aug('barb')?4:0)+(has('w3')?Math.round(d.arm*.3):0);
+  d.strike=Math.round((g.atk+d.mig)*(1+(has('b4')||has('w4')?.15:0)+(aug('whet')?.15:0)+tal('atkP')/100))+(pwr('colossus')?Math.round(d.maxHp*.04):0);
+  d.spell=1+(has('h1')?.15:0)+(pwr('attune')?.12:0); d.mpr=2+tal('mpr')+(has('h7')?2:0)+(aug('font')?2:0);
+  d.critM=(aug('keen')?2.25:1.75)+tal('critM'); d.guard=aug('bulw')?.25:.5; d.pot=(aug('alch')?.6:.35)+tal('pot')/100; d.regen+=tal('regen');
   return d;
 }
 const reduce=(raw,arm)=>Math.max(1,Math.round(raw*55/(55+Math.max(0,arm))));
@@ -698,7 +710,8 @@ function startRun(cls){
   const C=CLASSES[cls];
   S.run={cau:[],pick:null,map:null,pos:null,path:[],bag:[],tree:{},augs:[],coins:0,shop:null,cls,floor:0,kills:0,bosses:0,shards:2,log:[],loot:null,e:null,doors:[],lvSeen:1,forge:{slot:'weapon',text:''},
     p:{...C.st,level:1,xp:0,points:meta.up.study,sp:1,fort:0,hp:1,mp:1,potions:1+meta.up.flask,burn:null,guard:false,gear:{weapon:null,helm:null,armor:null,boots:null,charm:null}}};
-  const p=S.run.p;
+  const p=S.run.p;S.tm=null;
+  for(const k of ['mig','fin','arc','vit'])p[k]+=tal('st_'+k);p.potions+=tal('potions');S.run.shards+=tal('shards');
   p.gear.weapon=forgeItem(1,{slot:'weapon',nudge:C.nudge});
   p.gear.armor=forgeItem(1,{slot:'armor',nudge:C.nudge});
   const d=derive();p.hp=d.maxHp;p.mp=d.maxMp;
@@ -717,10 +730,12 @@ function endRun(win){
   const R=S.run;
   R.earned=(dep()-1)*2+R.bosses*8;
   meta.embers+=R.earned;meta.runs++;if(win)meta.wins++;
+  {const t=talOf(R.cls),l0=lvlOf(t.xp).L;t.xp+=R.xpRun||0;R.talUp=lvlOf(t.xp).L-l0;}
   meta.best=Math.max(meta.best,dep()-1);saveMeta();
   S.screen=win?'win':'dead';
 }
 function gainXp(n){
+  n=Math.round(n*(1+tal('xpP')/100));S.run.xpRun=(S.run.xpRun||0)+n;
   const p=S.run.p;p.xp+=n;
   while(p.xp>=12+p.level*8){p.xp-=12+p.level*8;p.level++;p.points+=3;p.sp=(p.sp||0)+1;const d=derive();p.hp=Math.min(d.maxHp,p.hp+Math.round(d.maxHp*.15));
     ev('levelup',{level:p.level,msg:'Level '+p.level+'. Three stat points and an ability point.',c:'m'});}
@@ -863,7 +878,7 @@ function winFight(){
   const last=false;
   R.p.burn=null;R.p.guard=false;R.p.fort=0;R.p.riposte=false;R.p.sx=null;
   if(e.kind==='boss'){R.pick=rollCau();if(!R.pick.length)R.pick=null;}
-  const co=Math.round((5+f*2)*(e.kind==='fight'?1:e.kind==='elite'?1.8:3.5)*(aug('idol')?1.5:1)*(pwr('greed')?1.3:1));R.coins+=co;
+  const co=Math.round((5+f*2)*(e.kind==='fight'?1:e.kind==='elite'?1.8:3.5)*(aug('idol')?1.5:1)*(pwr('greed')?1.3:1)*(1+tal('coinsP')/100));R.coins+=co;
   ev('die',{who:'e',chest:!last,msg:e.name+' falls. +'+e.xp+' xp, +'+co+' coins, +'+sh+' shards.',c:'m'});
   {const d=derive(),k=(pwr('reap')?.15:0)+(pwr('mend')?.06:0);if(k)R.p.hp=Math.min(d.maxHp,R.p.hp+Math.round(d.maxHp*k));}
   if(has('h4')){const d=derive();R.p.mp=Math.min(d.maxMp,R.p.mp+6);R.p.hp=Math.min(d.maxHp,R.p.hp+Math.round(d.maxHp*.1));}
@@ -881,6 +896,7 @@ function fixVitals(){const p=S.run.p,d=derive();p.hp=clamp(p.hp,1,d.maxHp);p.mp=
 /* ---------- actions that change the game ---------- */
 const A={
   start(c){startRun(c||S.pick);},
+  endtal(){const c=S.run&&S.run.cls;A.title();if(c)S.pick=c;S.tm='tal';},
   door(i){const R=S.run,dr=R.doors[+i];if(!dr)return;if(dr.f){R.pos=[dr.f,dr.i];R.path.push(dr.id);}
     if(dr.e){R.e=dr.e;R.p.guard=false;R.p.fort=0;R.p.riposte=false;setIntent();if(pwr('hoar'))dr.e.frozen=true;if(pwr('pyre'))dr.e.burn={d:Math.round(2+dep()*.6),t:3};log('Stop '+dep()+': '+dr.e.name+' blocks the way.','m');S.screen='combat';}
     else if(dr.t==='cache'){R.loot={title:'An unguarded cache',cache:1,items:[forgeItem(dep(),{minR:1}),forgeItem(dep(),{minR:1})]};S.screen='loot';}
@@ -1488,7 +1504,7 @@ function frame_(now){
   else{if(bg)cx.drawImage(bg,-8,-8,W+16,H+16);drawTorch(34,78);drawTorch(286,78);}
   if(k==='title'){
     drawDoor(160,64,100,'stairs',null,false);
-    if(S.tm){const ti=$('tinfo');if(ti)ti.remove();scene.tiSel=null;if(S.tm==='camp')drawCamp();else drawArm();}else{{const l=$('tml');if(l)l.remove();}
+    if(S.tm){const ti=$('tinfo');if(ti)ti.remove();scene.tiSel=null;if(S.tm==='camp')drawCamp();else if(S.tm==='tal')drawTal();else drawArm();}else{{const l=$('tml');if(l)l.remove();}
     const xs={blade:96,hexer:160,warden:224};
     for(const c in xs){const sel=S.pick===c,hov=scene.th===c&&!sel,hp=sel&&scene.pickT?Math.max(0,1-(T-scene.pickT)/340):0,s=heroLook(c,{}),a={x:xs[c],y:FY+(sel?10:2),dx:0,dy:(sel&&!RM?-Math.abs(Math.sin(T/260))*4:0)-Math.sin(hp*Math.PI)*14,flash:hp>.7?.8:0,alpha:1,sc:sel?4:3,spr:s,vis:true,ph:xs[c]};
       if(sel)glow(xs[c],FY-26,58,'#e0aa45',.3);else if(hov)glow(xs[c],FY-20,40,'#fff3b0',.25);drawActor(a,sel?1:hov?.75:.38);}
@@ -1691,7 +1707,7 @@ function renderBar(){
   if(sc!=='combat')$('hot').innerHTML='';
   if(sc==='title'&&S.tm)h=vTitleBar();
   else if(sc==='title'){
-    h=`<div class="roads"><button class="road" style="--rc:var(--brass)" data-a="start">Start as ${CLASSES[S.pick].name}</button><button class="road" data-a="camp">Camp · ${meta.embers} embers</button><button class="road" data-a="model">Armory</button></div><p class="small dim">Click a hero to choose. Click them again, or press Enter, to set out.</p>`;
+    h=`<div class="roads"><button class="road" style="--rc:var(--brass)" data-a="start">Start as ${CLASSES[S.pick].name}</button><button class="road" data-a="camp">Camp · ${meta.embers} embers</button><button class="road" data-a="talents">Talents${talPts(S.pick)>0?" · "+talPts(S.pick)+" to spend":""}</button><button class="road" data-a="model">Armory</button></div><p class="small dim">Click a hero to choose. Click them again, or press Enter, to set out.</p>`;
   }else if(sc==='combat'){
     const p=R.p,e=R.e,d=derive(),C=CLASSES[R.cls];
     const SK=skillsOf(),n=SK.length;
@@ -1899,6 +1915,32 @@ function drawCamp(){
   const l=tml('camp'+ks.map(k=>meta.up[k]).join('')+'|'+meta.embers,`<h4>Camp · ${meta.embers} embers</h4>`+ks.map((k,i)=>{const U=UPGRADES[k];return `<div style="left:${CAMP_X[i]/W*100}%;top:${(FY-12-U[2]*5-6)/H*100}%;--c:${CAMP_C[i]}"><b>${U[0]}</b><i>${meta.up[k]} / ${U[2]}</i></div>`;}).join(''));
   [...l.children].forEach((c,i)=>c.classList.toggle('on',i-1===sel));
 }
+/* talents: three branches of four nodes drawn as a lit tree; the class stands beside it */
+const TAL_X=[118,188,258],talY=t=>52+t*30;
+function talHit(ev){const [x,y]=stHit(ev);for(let i=0;i<12;i++){if(Math.abs(x-TAL_X[i>>2])<17&&Math.abs(y-talY(i&3))<13)return i;}return -1;}
+const talOpen=(cls,nd)=>nd.t===0||talOf(cls).sp[cls[0]+nd.b+(nd.t-1)]>0;
+function drawTal(){
+  const cls=S.pick,T_=talOf(cls),N=talNodes(cls),sel=clamp(scene.ts||0,0,11),lv=lvlOf(T_.xp),pts=talPts(cls);
+  cx.fillStyle='rgba(8,5,14,.62)';cx.fillRect(0,0,W,H);
+  drawActor({x:44,y:FY+8,dx:0,dy:0,flash:0,alpha:1,sc:3,spr:heroLook(cls,{}),vis:true,ph:0},1);
+  cx.fillStyle='#120e19';cx.fillRect(14,FY+16,60,5);cx.fillStyle='#e0aa45';cx.fillRect(15,FY+17,Math.round(58*lv.into/lv.need),3);
+  for(const nd of N)if(nd.t<3){const x=TAL_X[nd.b],y0=talY(nd.t)+9,y1=talY(nd.t+1)-9,lit=(T_.sp[nd.id]||0)>0;
+    cx.fillStyle=lit?TAL_C[nd.b]:'#2a2238';for(let y=y0;y<y1;y+=2)if(!lit||((y+Math.floor(T/80))&3)!==0)cx.fillRect(x-(lit?1:0),y,lit?2:1,1);}
+  N.forEach((nd,i)=>{const x=TAL_X[nd.b],y=talY(nd.t),r=T_.sp[nd.id]||0,open=talOpen(cls,nd),col=TAL_C[nd.b],on=i===sel,hv=scene.tth===i,q=on||hv?9:7;
+    const dia=k=>{cx.beginPath();cx.moveTo(x,y-k);cx.lineTo(x+k,y);cx.lineTo(x,y+k);cx.lineTo(x-k,y);cx.closePath();};
+    if(r>0||on)glow(x,y,(on?20:13)+r*3+(r>=TAL_MAX?Math.sin(T/200+i)*2:0),col,(on?.5:.25)+r*.14);
+    cx.fillStyle='#120e19';dia(q+2);cx.fill();cx.fillStyle=open?(r>0?col:'#3b3350'):'#1c1726';dia(q);cx.fill();
+    if(r<TAL_MAX){cx.fillStyle='#120e19';dia(q*(r===0?.7:r===1?.5:.3));cx.fill();}else{cx.fillStyle='#fff';dia(2);cx.fill();}
+    if(open&&r===0){cx.strokeStyle=col;cx.lineWidth=1;dia(q);cx.stroke();}
+    for(let k=0;k<TAL_MAX;k++){cx.fillStyle=k<r?col:'#2a2238';cx.fillRect(x-5+k*4,y+q+3,3,2);}
+    if(on)selRing(x,y,q+7,col);
+    if(open&&pts>0&&r<TAL_MAX&&!RM&&Math.random()<.06)parts.push({x:x+Math.random()*10-5,y:y+4,vx:0,vy:-.4,g:0,life:0,max:600,c:col,s:1});});
+  const sn=N[sel];
+  const l=tml('tal'+cls+sel+'|'+T_.xp+'|'+JSON.stringify(T_.sp),`<h4>${CLASSES[cls].name} talents · ${pts} point${pts===1?'':'s'}</h4>`+`<div style="left:${TAL_X[sn.b]/W*100}%;top:${(talY(sn.t)-11)/H*100}%;--c:${TAL_C[sn.b]}"><b>${sn.n}</b></div>`
+    +TALENTS[cls].map(([bn],b)=>`<div style="left:${TAL_X[b]/W*100}%;top:${(talY(0)-22)/H*100}%;--c:${TAL_C[b]};opacity:.9"><i style="letter-spacing:.14em;text-transform:uppercase;color:${TAL_C[b]}">${bn}</i></div>`).join('')
+    +`<div style="left:${44/W*100}%;top:${(FY+34)/H*100}%;--c:var(--brass)"><i>Class level ${lv.L} · ${lv.into} / ${lv.need} xp</i></div>`);
+  l.children[1].classList.add('on');
+}
 /* armory: three samples on pedestals */
 const ARM_X=[92,160,228];
 function armHit(ev){const [x,y]=stHit(ev);if(y<FY-74||y>FY+10)return -1;return ARM_X.findIndex(c=>Math.abs(x-c)<24);}
@@ -1916,6 +1958,12 @@ function drawArm(){
   [...l.children].forEach((c,i)=>c.classList.toggle('on',i-1===sel));
 }
 function vTitleBar(){
+  if(S.tm==='tal'){const cls=S.pick,T_=talOf(cls),N=talNodes(cls),i=clamp(scene.ts||0,0,11),nd=N[i],r=T_.sp[nd.id]||0,pts=talPts(cls),open=talOpen(cls,nd),max=r>=TAL_MAX,col=TAL_C[nd.b];
+    const why=max?'Fully learned':!open?'Locked: learn '+N[i-1].n+' first':pts<1?'No points. Earn class experience on runs':pts+' point'+(pts===1?'':'s')+' left';
+    return `<div class="fbar" style="--fc:${col}"><div></div><div class="lmain"><div class="frunes" style="margin:0 0 6px">${Object.keys(CLASSES).map(c=>`<button class="rune ${c===cls?'on':''}" style="--c:var(--brass)" data-a="tcls" data-v="${c}">${CLASSES[c].name}${talPts(c)>0?' ·'+talPts(c):''}</button>`).join('')}</div>
+      <div class="tag">${nd.bn} · tier ${nd.t+1} · rank ${r} of ${TAL_MAX}</div><div class="lnm" style="color:${col}">${nd.n}</div><div>${TFX[nd.fx](nd.v)} per rank.${r?' Now '+TFX[nd.fx](+(nd.v*r).toFixed(2))+'.':''}</div>
+      <div class="small dim" style="margin-top:6px">Talents are permanent for this class. Every run as a ${CLASSES[cls].name} adds its experience to the class level, and each class level is one point.</div></div>
+      <div class="lact">${cmd('tbuy',i,'Enter','',max?'Maxed':'Spend a point',why,max||!open||pts<1,'pri')}${cmd('trespec','','','','Reset','Refund every point')}${cmd('tback','','Esc','','Back','To the heroes')}</div></div>`;}
   if(S.tm==='camp'){const ks=Object.keys(UPGRADES),i=clamp(scene.cs||0,0,ks.length-1),k=ks[i],U=UPGRADES[k],lv=meta.up[k],c=(lv+1)*10,max=lv>=U[2];
     return `<div class="fbar" style="--fc:${CAMP_C[i]}"><div></div><div class="lmain"><div class="tag">Permanent upgrade · ${lv} of ${U[2]}</div><div class="lnm" style="color:${CAMP_C[i]}">${U[0]}</div><div>${U[1]} per level.</div><div class="small dim" style="margin-top:6px">Embers come from every run. Click a stone to look at it, click it again to buy.</div></div>
       <div class="lact">${cmd('cbuy',i,'Enter','',max?'Maxed':'Buy',max?'Nothing left to buy':c+' of your '+meta.embers+' embers',max||meta.embers<c,'pri')}${cmd('tback','','Esc','','Back','To the heroes')}</div></div>`;}
@@ -1984,7 +2032,8 @@ function vEnd(win){
   return `<h2 style="font-size:52px;color:${win?'var(--brass)':'var(--bad)'}">${'You fell at stop '+dep()}</h2>
   <p class="lead">${R.kills} kills, ${R.bosses} boss${R.bosses===1?'':'es'}, level ${R.p.level} ${CLASSES[R.cls].name}.</p>
   <div><div class="tag">Embers carried out</div><div class="big" id="emb" data-n="${R.earned}">0</div></div>
-  <div class="row">${cmd('title','','','','Back to camp','Spend embers, go again',false,'pri')}</div>`;
+  <p>${CLASSES[R.cls].name} class experience +${R.xpRun||0}. Class level ${lvlOf(talOf(R.cls).xp).L}.${R.talUp?` <b style="color:var(--brass)">+${R.talUp} talent point${R.talUp>1?'s':''}.</b>`:''}</p>
+  <div class="row">${cmd('title','','','','Back to camp','Spend embers, go again',false,'pri')}${cmd('endtal','','','','Talents',talPts(R.cls)+' point'+(talPts(R.cls)===1?'':'s')+' to spend')}</div>`;
 }
 function renderOv(){
   const ov=$('ov'),sc=S.screen;let h='',kind='';
@@ -2013,6 +2062,10 @@ const volLabel=()=>meta.vol<.8?'Tame':meta.vol<1.25?'Steady':meta.vol<1.6?'Wild'
 const UI={
   pick(c){S.pick=c;sfx('click');scene.pickT=T;const xx={blade:96,hexer:160,warden:224}[c];rings.push(ring(xx,FY-20,6,42,380,'#e0aa45'));burst(xx,FY+8,10,DUST,1.4,{vy:-.5});}, sheet(){if(S.run){ovMode='sheet';invTab='gear';sfx('click');}}, tree(){if(S.run){ovMode='sheet';invTab='tree';sfx('click');}}, tab(t){invTab=t;sfx('click');}, closeSheet(){ovMode=null;sfx('click');}, closeOv(){ovMode=null;sfx('click');},
   model(){S.tm='arm';UI.roll3();scene.at=T;scene.as=0;sfx('click');}, camp(){S.tm='camp';scene.cs=0;sfx('click');}, tback(){S.tm=null;sfx('click');},
+  talents(){S.tm='tal';scene.ts=0;sfx('click');}, tsel(i){scene.ts=+i;sfx('click');}, tcls(c){S.pick=c;scene.ts=0;sfx('click');},
+  trespec(){talOf(S.pick).sp={};saveMeta();sfx('clang');},
+  tbuy(i){const cls=S.pick,T_=talOf(cls),nd=talNodes(cls)[+i];if(!nd||talPts(cls)<1||(T_.sp[nd.id]||0)>=TAL_MAX||!talOpen(cls,nd))return;T_.sp[nd.id]=(T_.sp[nd.id]||0)+1;saveMeta();
+    const x=TAL_X[nd.b],y=talY(nd.t),col=TAL_C[nd.b];sfx('level');flashA=.2;flashC=col;rings.push(ring(x,y,4,34,420,col),ring(x,y,2,20,300,'#fff'));sparks(x,y,20,[col,'#fff'],2.8,1);sparks(x,y,20,[col,'#fff'],2.8,-1);},
   csel(i){scene.cs=+i;sfx('click');}, asel(i){scene.as=+i;sfx('click');},
   cbuy(i){const k=Object.keys(UPGRADES)[+i],e0=meta.embers;UI.buy(k);if(meta.embers===e0)return;const x=CAMP_X[+i],col=CAMP_C[+i];for(let n=0;n<22;n++)parts.push({x:160+Math.random()*10-5,y:FY-6-Math.random()*10,vx:(x-160)/34+Math.random()*.6-.3,vy:-1.3-Math.random()*.8,g:.05,life:0,max:620,c:Math.random()<.6?col:'#ffd27a',s:Math.random()<.4?2:1});setTimeout(()=>{rings.push(ring(x,FY-14,4,34,420,col));sparks(x,FY-18,18,[col,'#fff'],2.6,1);sparks(x,FY-18,18,[col,'#fff'],2.6,-1);flashA=.18;flashC=col;},330);},
   roll3(){S.samples=[1,2,3].map(()=>forgeItem(1+Math.floor(rnd()*12)));}, sample(){UI.roll3();S.sampSeen=0;scene.at=T;scene.as=0;sfx('roll');for(const x of ARM_X){burst(x,FY-12,12,['#fff','#ffe08a'],2,{vy:-1});rings.push(ring(x,FY-40,4,26,320,'#fff3b0'));}},
@@ -2083,7 +2136,7 @@ document.addEventListener('click',ev=>{
   if(b&&!b.disabled){act(b.dataset.a,b.dataset.v);return;}
   if(rvItems&&ev.target.closest('#ov')){skipReveal();return;}
   if(ev.target.closest('#stage')&&S.screen==='doors'&&!busy&&!ovMode){if(S.run.pick){const k=pickHit(ev);if(k>=0)act('cpick',k);}else{const i=mapHit(ev);if(i>=0)act('door',i);}}
-  if(ev.target.closest('#stage')&&S.screen==='title'&&!busy&&!ovMode){if(S.tm==='camp'){const i=campHit(ev);if(i>=0)act(clamp(scene.cs||0,0,9)===i?'cbuy':'csel',i);}else if(S.tm==='arm'){const i=armHit(ev);if(i>=0)act('asel',i);}else{const c=titleHit(ev);if(c){if(c===S.pick)act('start');else act('pick',c);}}}
+  if(ev.target.closest('#stage')&&S.screen==='title'&&!busy&&!ovMode){if(S.tm==='camp'){const i=campHit(ev);if(i>=0)act(clamp(scene.cs||0,0,9)===i?'cbuy':'csel',i);}else if(S.tm==='arm'){const i=armHit(ev);if(i>=0)act('asel',i);}else if(S.tm==='tal'){const i=talHit(ev);if(i>=0)act(clamp(scene.ts||0,0,11)===i?'tbuy':'tsel',i);}else{const c=titleHit(ev);if(c){if(c===S.pick)act('start');else act('pick',c);}}}
   if(ev.target.closest('#stage')&&S.screen==='rest'&&!busy&&!ovMode)restGo(restHit(ev));
   if(ev.target.closest('#stage')&&S.screen==='shop'&&!busy&&!ovMode){const j=shopHit(ev);if(j>=0)act(clamp(scene.ss||0,0,99)===j?'wbuy':'wsel',j);}
   if(ev.target.closest('#stage')&&S.screen==='forge'&&!busy&&!ovMode){const i=forgeHit(ev);if(i===8)act('fgo');else if(i>=0)act('faxis',FDIR[i][0]+','+FDIR[i][1]);}
@@ -2097,7 +2150,7 @@ $('stage').addEventListener('mousemove',ev=>{
   if(S.screen==='doors'&&S.run.pick){scene.ph=pickHit(ev);st.style.cursor=scene.ph>=0?'pointer':'';}
   else if(S.screen==='doors'){const hh=mapHit(ev);if(hh>=0)hoverDoor=hh;st.style.cursor=hh>=0?'pointer':'';}
   else if(S.screen==='loot'&&scene.loot){const i=scene.loot.items.findIndex(v=>Math.abs(v.x-x)<26);st.style.cursor=i>=0?'pointer':'';if(i>=0&&i!==scene.loot.sel){UI.lsel(i,1);renderBar();}}
-  else if(S.screen==='title'&&S.tm){const i=S.tm==='camp'?(scene.ch=campHit(ev)):(scene.ah=armHit(ev));st.style.cursor=i>=0?'pointer':'';}
+  else if(S.screen==='title'&&S.tm){const i=S.tm==='camp'?(scene.ch=campHit(ev)):S.tm==='tal'?(scene.tth=talHit(ev)):(scene.ah=armHit(ev));st.style.cursor=i>=0?'pointer':'';}
   else if(S.screen==='title'){scene.th=ovMode?null:titleHit(ev);st.style.cursor=scene.th?'pointer':'';}
   else if(S.screen==='rest'){scene.rh=restHit(ev);st.style.cursor=scene.rh>=0?'pointer':'';}
   else if(S.screen==='shop'){scene.sh=shopHit(ev);st.style.cursor=scene.sh>=0?'pointer':'';}
@@ -2119,6 +2172,7 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&ovMode){act(ovMode==='sheet'?'closeSheet':'closeOv');return;}
   if(S.run&&S.run.pick&&S.screen==='doors'&&!ovMode&&!busy){const i=+ev.key-1;if(i>=0&&i<S.run.pick.length)act('cpick',i);return;}
   if(ovMode||busy)return;
+  if(S.screen==='title'&&S.tm==='tal'){const j=clamp(scene.ts||0,0,11),k=ev.key;if(k==='Escape')act('tback');else if(k==='Enter'&&ev.target.tagName!=='BUTTON')act('tbuy',j);else if(k==='ArrowDown'){ev.preventDefault();act('tsel',(j&~3)|((j+1)&3));}else if(k==='ArrowUp'){ev.preventDefault();act('tsel',(j&~3)|((j+3)&3));}else if(k==='ArrowRight')act('tsel',(j+4)%12);else if(k==='ArrowLeft')act('tsel',(j+8)%12);else if(k>='1'&&k<='3')act('tcls',Object.keys(CLASSES)[+k-1]);return;}
   if(S.screen==='title'&&S.tm){const camp=S.tm==='camp',n=camp?4:3,j=clamp((camp?scene.cs:scene.as)||0,0,n-1),i=+ev.key-1;if(ev.key==='Escape')act('tback');else if(i>=0&&i<n)act(camp?'csel':'asel',i);else if(ev.key==='ArrowRight')act(camp?'csel':'asel',(j+1)%n);else if(ev.key==='ArrowLeft')act(camp?'csel':'asel',(j+n-1)%n);else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON')act(camp?'cbuy':'sample',j);return;}
   if(S.screen==='rest'){if(ev.key==='1')restGo(0);else if(ev.key==='2')restGo(1);return;}
   if(S.screen==='title'){const cs=Object.keys(CLASSES),i=cs.indexOf(S.pick);if(ev.key==='ArrowRight')act('pick',cs[(i+1)%cs.length]);else if(ev.key==='ArrowLeft')act('pick',cs[(i+cs.length-1)%cs.length]);else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON')act('start');return;}

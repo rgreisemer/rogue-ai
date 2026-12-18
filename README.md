@@ -8,6 +8,7 @@ A turn-based roguelite RPG that runs in the browser. Pick a class, travel an end
 - Paper-doll inventory, backpack, shop and augments
 - Endless: a new map every fifteen stops, and a stronger AI each time
 - Bosses roll their abilities from the whole pool of class talents, gear powers and skill augments
+- Permanent talent trees per class, filled with points from class experience earned run by run
 - A generated soundtrack every run
 
 Everything is in `index.html`; there is no build step. Open the file, or serve the folder with any static server.
