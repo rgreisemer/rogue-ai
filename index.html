@@ -334,6 +334,11 @@ body.busy #hot{pointer-events:none;filter:saturate(.3) brightness(.6)}
 #shl span::before{content:"";display:inline-block;width:.9cqw;height:.9cqw;border-radius:50%;background:#ffd76a;box-shadow:inset -.2cqw -.2cqw 0 #b8862e;margin-right:.4cqw;vertical-align:-.05cqw}
 #shl span.on{font-size:max(11px,1.8cqw);color:#fff3b0} #shl span.poor{color:#a0564e} #shl span.poor::before{background:#a0564e;box-shadow:none}
 #shl span.sold{color:#6d6080;text-transform:uppercase;letter-spacing:.1em;font-size:max(8px,1.1cqw)} #shl span.sold::before{display:none}
+#tml{position:absolute;inset:0;transition:opacity .15s;pointer-events:none}
+#tml h4{position:absolute;left:0;right:0;top:8%;text-align:center;font:700 max(16px,3.4cqw)/1 var(--display);color:var(--bone);text-shadow:0 2px 0 #000,0 0 8px #000;margin:0;animation:rise .4s both}
+#tml div{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:30cqw;display:flex;flex-direction:column;align-items:center;gap:.2cqw;text-align:center;text-shadow:0 1px 2px #000,0 0 6px #000;opacity:.78;transition:opacity .12s;animation:rise .35s both}
+#tml div.on{opacity:1}
+#tml b{font:700 max(13px,2.2cqw)/1.05 var(--display);color:var(--c)} #tml i{font:500 max(9px,1.3cqw)/1.2 var(--body);font-style:normal;color:var(--bone)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -1478,17 +1483,18 @@ function frame_(now){
   else{if(bg)cx.drawImage(bg,-8,-8,W+16,H+16);drawTorch(34,78);drawTorch(286,78);}
   if(k==='title'){
     drawDoor(160,64,100,'stairs',null,false);
+    if(S.tm){const ti=$('tinfo');if(ti)ti.remove();scene.tiSel=null;if(S.tm==='camp')drawCamp();else drawArm();}else{{const l=$('tml');if(l)l.remove();}
     const xs={blade:96,hexer:160,warden:224};
     for(const c in xs){const sel=S.pick===c,hov=scene.th===c&&!sel,hp=sel&&scene.pickT?Math.max(0,1-(T-scene.pickT)/340):0,s=heroLook(c,{}),a={x:xs[c],y:FY+(sel?10:2),dx:0,dy:(sel&&!RM?-Math.abs(Math.sin(T/260))*4:0)-Math.sin(hp*Math.PI)*14,flash:hp>.7?.8:0,alpha:1,sc:sel?4:3,spr:s,vis:true,ph:xs[c]};
       if(sel)glow(xs[c],FY-26,58,'#e0aa45',.3);else if(hov)glow(xs[c],FY-20,40,'#fff3b0',.25);drawActor(a,sel?1:hov?.75:.38);}
     let ti=$('tinfo');
     if(!ti||scene.tiSel!==S.pick){if(ti)ti.remove();const C=CLASSES[S.pick];ti=document.createElement('div');ti.id='tinfo';ti.style.left=(xs[S.pick]/W*100)+'%';
       ti.innerHTML=`<b>${C.name}</b><span>${C.blurb}</span><i>${Object.keys(STATS).map(k=>STATS[k][0]+' '+C.st[k]).join(' · ')}</i>`;$('floats').appendChild(ti);scene.tiSel=S.pick;}
-    ti.style.opacity=ovMode||busy?0:1;
+    ti.style.opacity=ovMode||busy?0:1;}
   }
 
   if(k==='forge')drawForge();
-  if(k==='rest')drawFire(176,FY+8,true);
+  if(k==='rest'){drawFire(176,FY+8,true);drawRest();}
   if(k==='shop'){drawStall(292);drawShop();}
   if(scene.chest){const c=scene.chest;drawChest(c.x,FY+6+(c.dy||0),c.open,c.col);}
   if(actors.e.vis&&viewE&&viewE.r>=2)glow(actors.e.x+actors.e.dx,FY-actH(actors.e)/2,actH(actors.e)*.85,RCOL[viewE.r],.16+Math.sin(T/400)*.04);
@@ -1536,7 +1542,7 @@ function setupScene(){
   if(k==='battle'&&S.screen==='loot')scene.chest={x:238,open:true,col:RCOL[Math.max(...R.loot.items.map(i=>i.r))]};
   if(k==='battle'&&S.screen==='dead')p.alpha=.25;
   if(k==='cache')scene.chest={x:204,open:S.screen==='loot'};
-  if(k==='doors'&&R.map){const cur=R.pos?R.map.layers[R.pos[0]][R.pos[1]]:{x:18,y:106};scene.tok={x:cur.x,y:cur.y};scene.cam=clamp(cur.x-104,0,MW-W);scene.mapCv=null;scene.rev=0;scene.go=null;scene.walk=null;scene.infoSel=-1;hoverDoor=0;}{const mi=$('minfo');if(mi)mi.remove();const fl=$('frl');if(fl)fl.remove();const ti=$('tinfo');if(ti)ti.remove();const pl=$('pkl');if(pl)pl.remove();const sl=$('shl');if(sl)sl.remove();}
+  if(k==='doors'&&R.map){const cur=R.pos?R.map.layers[R.pos[0]][R.pos[1]]:{x:18,y:106};scene.tok={x:cur.x,y:cur.y};scene.cam=clamp(cur.x-104,0,MW-W);scene.mapCv=null;scene.rev=0;scene.go=null;scene.walk=null;scene.infoSel=-1;hoverDoor=0;}{const mi=$('minfo');if(mi)mi.remove();const fl=$('frl');if(fl)fl.remove();const ti=$('tinfo');if(ti)ti.remove();const pl=$('pkl');if(pl)pl.remove();const sl=$('shl');if(sl)sl.remove();const tl=$('tml');if(tl)tl.remove();}
   if(S.screen==='loot'&&R.loot.seen)buildLootView(true);
   buildBg();
 }
@@ -1677,24 +1683,24 @@ const cmd=(a,v,key,icon,title,sub,dis,cls='')=>`<button class="cmd ${cls}" data-
 function renderBar(){
   const R=S.run,sc=S.screen;let h='';
   if(sc!=='combat')$('hot').innerHTML='';
-  if(sc==='title'){
+  if(sc==='title'&&S.tm)h=vTitleBar();
+  else if(sc==='title'){
     h=`<div class="roads"><button class="road" style="--rc:var(--brass)" data-a="start">Start as ${CLASSES[S.pick].name}</button><button class="road" data-a="camp">Camp · ${meta.embers} embers</button><button class="road" data-a="model">Armory</button></div><p class="small dim">Click a hero to choose. Click them again, or press Enter, to set out.</p>`;
   }else if(sc==='combat'){
     const p=R.p,e=R.e,d=derive(),C=CLASSES[R.cls];
     const SK=skillsOf(),n=SK.length;
     const slot=(a,v,key,icon,name,sub,dis,badge,cls='')=>`<button class="hs ${cls}" data-a="${a}" data-v="${v}" ${dis?'disabled':''} aria-label="${name}. ${sub}"><span class="k">${key}</span><span class="ic">${icon}</span>${badge!==''&&badge!=null?`<span class="bd">${badge}</span>`:''}<span class="nm">${name}</span><span class="tip"><b>${name}</b>${sub}</span></button>`;
     const ini=nm=>{const w=nm.split(' ');return w.length>1?w[0][0]+w[1][0]:nm.slice(0,2);};
-    const sk=SK.map((s,i)=>{const lock=s.lvl&&p.level<s.lvl;return slot('skill',i,i+2,ini(s.n)+(s.aug?'<i>✦</i>':''),s.n,lock?'Unlocks at level '+s.lvl:s.mp+' mana · '+s.s,lock||p.mp<s.mp,lock?'':s.mp,'sk');}).join('');
+    const sk=SK.map((s,i)=>{const lock=s.lvl&&p.level<s.lvl;return slot('skill',i,i+2,`<img class="px" src="${skillIcon(s)}" alt="">`+(s.aug?'<i>✦</i>':''),s.n,lock?'Unlocks at level '+s.lvl:s.mp+' mana · '+s.s,lock||p.mp<s.mp,lock?'':s.mp,'sk');}).join('');
     const wp=p.gear.weapon,wk=wp?wkind(wp):'great',est=reduce((d.strike*(wk==='dagger'?.6:wk==='great'?1.15:1)+(wk==='staff'?d.arc*.8:0))*(e.brace&&wk!=='mace'?.5:1),wk==='rapier'?e.arm/2:e.arm);
-    $('hot').innerHTML=slot('strike','',1,wp?`<img class="px" src="${sprURL(itemSprite(wp))}" alt="">`:ICON.sword,'Strike','About '+est+(wk==='dagger'?' ×2':'')+' · '+WK[wk][2],false,'','pri')+sk+slot('guard','',n+2,ICON.shield,'Guard','Block '+Math.round((1-d.guard)*100)+'% of the next hit, +3 mana',false,'')+slot('potion','',n+3,ICON.flask,'Potion','Heal '+Math.round(d.maxHp*d.pot),p.potions<1,'×'+p.potions,'pot');
+    $('hot').innerHTML=slot('strike','',1,wp?`<img class="px" src="${sprURL(itemSprite(wp))}" alt="">`:ICON.sword,'Strike','About '+est+(wk==='dagger'?' ×2':'')+' · '+WK[wk][2],false,'','pri')+sk+slot('guard','',n+2,`<img class="px" src="${hotIcon('shield','steel')}" alt="">`,'Guard','Block '+Math.round((1-d.guard)*100)+'% of the next hit, +3 mana',false,'')+slot('potion','',n+3,`<img class="px" src="${hotIcon('flask','blood')}" alt="">`,'Potion','Heal '+Math.round(d.maxHp*d.pot),p.potions<1,'×'+p.potions,'pot');
     h='';
   }else if(sc==='doors'&&R.pick){
     h=`<div class="barhead"><h3>Choose a skill augment</h3><span class="small dim">It reshapes one ability for the rest of the run</span></div><div class="roads">`+R.pick.map((a,i)=>`<button class="road" style="--rc:${CFX_COL[a.fx]||'#e0aa45'}" data-a="cpick" data-v="${i}"><span class="k">${i+1}</span>${esc(cauName(a))}</button>`).join('')+`</div><p class="small dim">Click a sigil on the map, or press its number.</p>`;
   }else if(sc==='doors'){
     h=`<div class="barhead"><h3>${R.floor%5===0?'The road ahead is guarded':'Choose your road'}</h3><span class="small dim">${REGIONS[scene.biome]} · stop ${dep()}</span></div><div class="roads">`+R.doors.map((dr,i)=>`<button class="road r${dr.e?dr.e.r:0}" data-a="door" data-v="${i}" data-door="${i}"><span class="k">${i+1}</span>${dr.e?(dr.t==='boss'?'Boss':dr.t==='elite'?'Elite':'Fight')+' · '+esc(dr.e.name):PLACE[dr.t][0]}</button>`).join('')+`</div><p class="small dim">Point at a place on the map to scout it. Click it, or press its number, to set out.</p>`;
   }else if(sc==='rest'){
-    const d=derive();
-    h=`<div class="barhead"><h3>A campfire</h3><span class="small dim">One or the other</span></div><div class="cmds two">${cmd('heal','','','','Rest','+'+Math.round(d.maxHp*.3)+' health, full mana',false,'pri')}${cmd('brew','','',ICON.flask,'Brew a potion','Save it for a boss')}</div>`;
+    h=`<div class="barhead"><h3>A campfire</h3><span class="small dim">One or the other</span></div><div class="roads"><button class="road" style="--rc:#ffb86b" data-a="heal"><span class="k">1</span>Rest</button><button class="road" style="--rc:#74c992" data-a="brew"><span class="k">2</span>Brew a potion</button></div><p class="small dim">Click the bedroll to rest or the cauldron to brew.</p>`;
   }
   if(sc==='loot')h=vLootBar();
   if(sc==='forge')h=vForge();
@@ -1823,6 +1829,95 @@ function vPick(){
   <div class="picks">${R.pick.map((a,i)=>`<button class="pick" data-a="cpick" data-v="${i}" style="--d:${i*110}ms"><span class="k">${i+1}</span><span class="tag">${esc(a.sk)}</span><b>${esc(cauName(a))}</b><small>${esc(cauDesc(a))}</small></button>`).join('')}</div>`;
 }
 /* the shop: wares sit on two shelves on the stage. Click one to look at it, click it again to buy; coins fly out and the ware flies to you. */
+/* hotbar icons: 14x14 pixel sprites drawn from what the skill does, outlined like the rest of the art */
+const HICON={};
+function hotIcon(kind,theme){
+  const key=kind+theme;if(HICON[key])return HICON[key];
+  const TH={steel:['#8f98ad','#e6ecf5','#e0aa45'],fire:['#e0482a','#ffb054','#ffe08a'],frost:['#4f8fe0','#bfe4ff','#ffffff'],heal:['#3f9d68','#9ff0b8','#ffffff'],arc:['#8a5fd0','#d2b8ff','#ffffff'],blood:['#a8322c','#ff7a6e','#ffd0c8'],earth:['#8a6238','#d8b07a','#e6ecf5'],gold:['#b8862e','#ffd76a','#fff3b0']}[theme]||['#8f98ad','#e6ecf5','#e0aa45'];
+  const n=14,g=Array.from({length:n},()=>Array(n).fill(0)),P=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=1&&x<n-1&&y>=1&&y<n-1)g[y][x]=c;};
+  const L=(x0,y0,x1,y1,c,w=1)=>{const st=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*2||1;for(let i=0;i<=st;i++){const x=x0+(x1-x0)*i/st,y=y0+(y1-y0)*i/st;P(x,y,c);if(w>1){P(x+1,y,c);P(x,y+1,c);}}};
+  const rows=(y0,ws,c,cx_=6.5)=>ws.forEach((w,i)=>{for(let x=Math.ceil(cx_-w/2);x<cx_+w/2;x++)P(x,y0+i,c);});
+  if(kind==='slash'){L(2,11,10,3,1,2);L(4,10,11,3,2);P(11,2,3);P(10,2,3);L(2,7,6,3,3);L(7,11,11,7,3);}
+  else if(kind==='multi'){L(1,8,6,2,2,2);L(4,11,9,5,1,2);L(7,12,12,6,2,2);P(6,2,3);P(9,5,3);P(12,6,3);}
+  else if(kind==='bolt'){L(8,1,4,6,2,2);L(4,6,9,6,2);L(9,6,4,12,1,2);P(8,1,3);P(9,2,3);P(4,12,3);}
+  else if(kind==='shield'){rows(2,[10,10,10,10,10,10,8,8,6,4,2],1);rows(3,[8,8,8,8,8,6,6,4,2],2);for(let y=3;y<11;y++)P(6,y,3),P(7,y,3);for(let x=4;x<10;x++)P(x,5,3);}
+  else if(kind==='heart'){rows(2,[0,0],0);for(const [y,a] of [[2,[2,3,4,9,10,11]],[3,[1,2,3,4,5,8,9,10,11,12]]])a.forEach(x=>P(x,y,1));rows(4,[12,12,12,10,8,6,4,2],1);rows(4,[10,10,8,6,4,2],2);P(3,4,3);P(4,4,3);P(3,5,3);}
+  else if(kind==='flame'){rows(1,[1,2,2,4,4,6,8,8,10,10,8,6],1,7);rows(5,[2,2,4,4,6,6,4,2],2,7);rows(8,[2,2,2,2],3,7);P(4,3,1);P(10,4,1);}
+  else if(kind==='frost'){L(7,1,7,12,2);L(1,7,12,7,2);L(3,3,11,11,1);L(11,3,3,11,1);for(const [x,y] of [[7,1],[7,12],[1,7],[12,7],[7,7],[6,7],[8,7],[7,6],[7,8]])P(x,y,3);P(5,2,2);P(9,2,2);P(5,12,2);P(9,12,2);}
+  else if(kind==='drop'){rows(1,[1,2,2,4,4,6,8,8,10,10,8,6],1,7);rows(6,[2,4,4,6,6,4],2,7);P(5,8,3);P(5,9,3);P(6,7,3);}
+  else if(kind==='hammer'){rows(2,[8,10,10,10,8],1,8);rows(3,[8,8,6],2,8);L(2,12,7,7,3,2);P(4,2,2);P(12,3,2);P(11,8,3);P(12,10,3);P(2,5,3);}
+  else if(kind==='flask'){rows(1,[4],3);rows(2,[2,2,2],2);rows(5,[4,6,8,8,8,8,6],1);rows(7,[6,6,6,4],2);P(5,7,3);P(5,8,3);rows(5,[4],3);}
+  else{for(let a=0;a<8;a++){const an=a*Math.PI/4;L(6.5,6.5,6.5+Math.cos(an)*(a%2?4:5.5),6.5+Math.sin(an)*(a%2?4:5.5),a%2?1:2);}rows(5,[2,4,4,2],3);}
+  const c=document.createElement('canvas');c.width=c.height=n;const x2=c.getContext('2d');
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){if(g[y][x]){x2.fillStyle=TH[g[y][x]-1];x2.fillRect(x,y,1,1);}else if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>g[y+b]&&g[y+b][x+a])){x2.fillStyle='#0e0a15';x2.fillRect(x,y,1,1);}}
+  return HICON[key]=c.toDataURL();
+}
+function skillIcon(sk){
+  const t=(sk.n+' '+(sk.s||'')).toLowerCase();
+  const kind=/guard|bulwark|ripost|shield|block/.test(t)?'shield':/flurry|chain|twice|four/.test(t)?'multi':/frost|nova|freez|ice/.test(t)?'frost':/burn|sear|fire|flame|ember/.test(t)?'flame':/siphon|drain|leech|blood|wither/.test(t)?'drop':/heal|wind|mend|breath|smite/.test(t)?'heart':/bolt|lightning|hex|spell/.test(t)?'bolt':/earth|smash|shak|crush|bash/.test(t)?'hammer':/cleave|lunge|cut|strike|slash|damage/.test(t)?'slash':'star';
+  const theme=/frost|nova|freez|ice/.test(t)?'frost':/burn|sear|fire|flame/.test(t)?'fire':/siphon|drain|leech|blood|wither/.test(t)?'blood':/heal|wind|mend|breath/.test(t)?'heal':/hex|bolt|lightning|arcan|spell|smite/.test(t)?'arc':/earth|shak/.test(t)?'earth':kind==='shield'?'gold':'steel';
+  return hotIcon(kind,theme);
+}
+/* shared label layer for the on-stage scenes below */
+function tml(key,html){let l=$('tml');if(!l||l.dataset.k!==key){if(l)l.remove();l=document.createElement('div');l.id='tml';l.dataset.k=key;l.innerHTML=html;$('floats').appendChild(l);}l.style.opacity=busy||ovMode?0:1;return l;}
+const stHit=ev=>{const r=$('stage').getBoundingClientRect();return [(ev.clientX-r.left)/r.width*W,(ev.clientY-r.top)/r.height*H];};
+const selRing=(x,y,r,col)=>{cx.strokeStyle=col;cx.lineWidth=1;cx.setLineDash([3,3]);cx.lineDashOffset=-T/55;cx.beginPath();cx.arc(x,y,r,0,6.3);cx.stroke();cx.setLineDash([]);};
+/* campfire: a bedroll and a cauldron you walk up to, not two buttons */
+const REST_X=[82,228];
+function restHit(ev){const [x,y]=stHit(ev);if(y<FY-34||y>FY+16)return -1;return Math.abs(x-REST_X[0])<24?0:Math.abs(x-REST_X[1])<20?1:-1;}
+function drawRest(){
+  if(S.screen!=='rest'){const l=$('tml');if(l)l.remove();return;}
+  const d=derive(),R_=(a,b,c,e,f)=>{cx.fillStyle=f;cx.fillRect(Math.round(a),Math.round(b),c,e);},hv=scene.rh,bx=REST_X[0],px=REST_X[1],y=FY+6;
+  glow(bx,y-3,hv===0?30:18,'#ffb86b',hv===0?.6:.25);
+  R_(bx-15,y+1,32,2,'rgba(0,0,0,.4)');R_(bx-13,y-5,28,6,'#7a3b34');R_(bx-13,y-4,28,1,'#a85a4c');R_(bx-13,y-1,28,1,'#5c2a26');R_(bx+9,y-6,4,7,'#a85a4c');R_(bx-17,y-7,7,7,'#d8cdb8');R_(bx-17,y-7,7,2,'#f2ead9');
+  glow(px,y-8,hv===1?28:16,'#74c992',hv===1?.7:.3);
+  R_(px-11,y+1,22,2,'rgba(0,0,0,.4)');R_(px-8,y-1,2,3,'#15121c');R_(px+6,y-1,2,3,'#15121c');R_(px-9,y-11,18,10,'#23202c');R_(px-7,y-11,4,10,'#34303f');R_(px-10,y-13,20,2,'#4a4558');R_(px-8,y-12,16,1,'#74c992');
+  if(!RM&&Math.random()<(hv===1?.5:.18))parts.push({x:px-6+Math.random()*12,y:y-13,vx:Math.random()*.2-.1,vy:-.35-Math.random()*.3,g:0,life:0,max:900,c:Math.random()<.6?'#74c992':'#c8f0d4',s:Math.random()<.4?2:1});
+  if(hv===0)selRing(bx,y-3,24,'#ffb86b');if(hv===1)selRing(px,y-7,20,'#74c992');
+  const l=tml('rest'+d.maxHp,`<h4>A campfire</h4><div style="left:${bx/W*100}%;top:${(FY-12)/H*100}%;--c:#ffb86b"><b>Rest</b><i>+${Math.round(d.maxHp*.3)} health, full mana</i></div><div style="left:${px/W*100}%;top:${(FY-22)/H*100}%;--c:#74c992"><b>Brew</b><i>+1 potion</i></div>`);
+  [...l.children].forEach((c,i)=>c.classList.toggle('on',i-1===hv));
+}
+function restGo(i){if(i<0||busy)return;const x=REST_X[i],col=i?'#74c992':'#ffb86b';rings.push(ring(x,FY-4,4,36,420,col));sparks(x,FY-6,16,[col,'#fff'],2.6,1);sparks(x,FY-6,16,[col,'#fff'],2.6,-1);if(!i){flashA=.75;flashC='#05030a';}act(i?'brew':'heal');}
+/* camp: four standing stones round the fire, one per permanent upgrade */
+const CAMP_X=[58,112,208,262],CAMP_C=['#d24f44','#74c992','#e0aa45','#c08fff'];
+function campHit(ev){const [x,y]=stHit(ev);if(y<FY-52||y>FY+12)return -1;return CAMP_X.findIndex(c=>Math.abs(x-c)<18);}
+function drawCamp(){
+  const ks=Object.keys(UPGRADES),sel=clamp(scene.cs||0,0,ks.length-1),y=FY+6,R_=(a,b,c,e,f)=>{cx.fillStyle=f;cx.fillRect(Math.round(a),Math.round(b),c,e);};
+  drawFire(160,FY+8,true);
+  ks.forEach((k,i)=>{const U=UPGRADES[k],lv=meta.up[k],x=CAMP_X[i],on=i===sel,hv=scene.ch===i,col=CAMP_C[i],hg=12+U[2]*5;
+    if(lv>0||on||hv)glow(x,y-hg/2,(on?24:16)+lv*2,col,(on?.5:hv?.4:.2)+lv*.06);
+    R_(x-9,y,18,2,'rgba(0,0,0,.4)');R_(x-7,y-hg,14,hg,'#3b3648');R_(x-7,y-hg,3,hg,'#565066');R_(x+5,y-hg,2,hg,'#2a2634');R_(x-5,y-hg-3,10,3,'#565066');
+    for(let p=0;p<U[2];p++)R_(x-2,y-7-p*5,4,3,p<lv?col:'#15121c');
+    if(lv>=U[2]&&!RM&&Math.random()<.15)parts.push({x:x-6+Math.random()*12,y:y-hg,vx:0,vy:-.4,g:0,life:0,max:700,c:col,s:1});
+    if(on)selRing(x,y-hg/2,hg/2+10,col);});
+  const l=tml('camp'+ks.map(k=>meta.up[k]).join('')+'|'+meta.embers,`<h4>Camp · ${meta.embers} embers</h4>`+ks.map((k,i)=>{const U=UPGRADES[k];return `<div style="left:${CAMP_X[i]/W*100}%;top:${(FY-12-U[2]*5-6)/H*100}%;--c:${CAMP_C[i]}"><b>${U[0]}</b><i>${meta.up[k]} / ${U[2]}</i></div>`;}).join(''));
+  [...l.children].forEach((c,i)=>c.classList.toggle('on',i-1===sel));
+}
+/* armory: three samples on pedestals */
+const ARM_X=[92,160,228];
+function armHit(ev){const [x,y]=stHit(ev);if(y<FY-74||y>FY+10)return -1;return ARM_X.findIndex(c=>Math.abs(x-c)<24);}
+function drawArm(){
+  if(!S.samples)UI.roll3();
+  const sel=clamp(scene.as||0,0,2),y=FY+6,R_=(a,b,c,e,f)=>{cx.fillStyle=f;cx.fillRect(Math.round(a),Math.round(b),c,e);},t0=scene.at||(scene.at=T);
+  S.samples.forEach((it,i)=>{const x=ARM_X[i],on=i===sel,hv=scene.ah===i,col=RCOL[it.r],pop=backOut((T-t0-i*150)/380);
+    R_(x-13,y,26,2,'rgba(0,0,0,.4)');R_(x-10,y-14,20,14,'#3b3648');R_(x-10,y-14,4,14,'#565066');R_(x-13,y-17,26,3,'#565066');R_(x-13,y-17,26,1,'#7a7390');
+    if(pop<=0)return;const sp=itemSprite(it),d=sp.c.width*(on||hv?4:3)*pop,iy=y-46+(RM?0:Math.sin(T/300+i*2)*2.5);
+    const g=cx.createLinearGradient(0,y-17,0,iy);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');cx.globalCompositeOperation='lighter';cx.globalAlpha=on?.4:.18;cx.fillStyle=g;cx.fillRect(x-9,iy,18,y-17-iy);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
+    glow(x,iy,(on?30:22)+it.r*2,col,on?.85:.5);cx.drawImage(sp.c,Math.round(x-d/2),Math.round(iy-d/2),d,d);
+    if(on)selRing(x,iy,26,col);
+    if(!RM&&it.r>=2&&Math.random()<.2)parts.push({x:x-10+Math.random()*20,y:iy+8,vx:0,vy:-.5,g:0,life:0,max:700,c:Math.random()<.6?col:'#fff',s:1});});
+  const l=tml('arm'+S.samples.map(i=>i.name).join('|'),`<h4>Armory</h4>`+S.samples.map((it,i)=>`<div style="left:${ARM_X[i]/W*100}%;top:${(FY-76)/H*100}%;--c:${RCOL[it.r]};width:27cqw"><i>${RARITY[it.r]} ${it.slot}</i><b>${esc(it.name)}</b></div>`).join(''));
+  [...l.children].forEach((c,i)=>c.classList.toggle('on',i-1===sel));
+}
+function vTitleBar(){
+  if(S.tm==='camp'){const ks=Object.keys(UPGRADES),i=clamp(scene.cs||0,0,ks.length-1),k=ks[i],U=UPGRADES[k],lv=meta.up[k],c=(lv+1)*10,max=lv>=U[2];
+    return `<div class="fbar" style="--fc:${CAMP_C[i]}"><div></div><div class="lmain"><div class="tag">Permanent upgrade · ${lv} of ${U[2]}</div><div class="lnm" style="color:${CAMP_C[i]}">${U[0]}</div><div>${U[1]} per level.</div><div class="small dim" style="margin-top:6px">Embers come from every run. Click a stone to look at it, click it again to buy.</div></div>
+      <div class="lact">${cmd('cbuy',i,'Enter','',max?'Maxed':'Buy',max?'Nothing left to buy':c+' of your '+meta.embers+' embers',max||meta.embers<c,'pri')}${cmd('tback','','Esc','','Back','To the heroes')}</div></div>`;}
+  if(!S.samples)UI.roll3();const j=clamp(scene.as||0,0,2),it=S.samples[j];
+  return `<div class="fbar" style="--fc:${RCOL[it.r]}"><div style="width:64px;display:grid;place-items:start center"><img class="px" src="${sprURL(itemSprite(it))}" width="60" height="60" alt=""></div><div class="lmain"><div class="tag">${RARITY[it.r]} ${it.slot}${it.cursed?' · cursed':''}</div><div class="lnm" style="color:${RCOL[it.r]}">${esc(it.name)}</div>${modList(it)}
+      <div class="row" style="margin-top:8px"><label for="vol"><b>Chaos</b></label><input type="range" id="vol" min="0.5" max="2" step="0.05" value="${meta.vol}"><b id="volv" style="color:var(--brass)">${volLabel()}</b><span class="small dim">Higher means stranger, rarer loot and nastier monsters.</span></div></div>
+    <div class="lact">${cmd('sample','','Enter','','Show three more','The kind of gear a run turns up',false,'pri')}${cmd('tback','','Esc','','Back','To the heroes')}</div></div>`;
+}
 function wares(){const sh=S.run.shop;return [...sh.items.map((x,i)=>({k:'i',i,x,price:x.price,sold:!!x.sold})),...sh.augs.map((a,i)=>({k:'a',i,x:a,price:a.price,sold:!!a.sold})),{k:'p',i:0,price:sh.pot,sold:false}];}
 function wpos(j){const n=S.run.shop.items.length;return j<n?[112+j*40,FY-88]:[132+(j-n)*40,FY-44];}
 function shopHit(ev){if(!S.run||!S.run.shop)return -1;const r=$('stage').getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H,n=wares().length;for(let j=0;j<n;j++){const [wx,wy]=wpos(j);if(Math.abs(x-wx)<17&&y>wy-18&&y<wy+24)return j;}return -1;}
@@ -1903,7 +1998,7 @@ function present(){
   if(R&&R.p.points>0&&R.lvSeen!==R.p.level&&(S.screen==='loot'||S.screen==='doors')&&!ovMode){R.lvSeen=R.p.level;ovMode='sheet';invTab='gear';}
   V=R?snap():null;
   renderTop();hud();renderBar();renderIntent();renderOv();
-  $('logo').hidden=$('roll').hidden=S.screen!=='title';
+  $('logo').hidden=S.screen!=='title'||!!S.tm;
   if(R){const t=$('ticker');t.innerHTML='';R.log.slice(-3).forEach(l=>tick(l[0],l[1]));}else $('ticker').innerHTML='';
 }
 const volLabel=()=>meta.vol<.8?'Tame':meta.vol<1.25?'Steady':meta.vol<1.6?'Wild':'Unhinged';
@@ -1911,8 +2006,10 @@ const volLabel=()=>meta.vol<.8?'Tame':meta.vol<1.25?'Steady':meta.vol<1.6?'Wild'
 /* ---------- input ---------- */
 const UI={
   pick(c){S.pick=c;sfx('click');scene.pickT=T;const xx={blade:96,hexer:160,warden:224}[c];rings.push(ring(xx,FY-20,6,42,380,'#e0aa45'));burst(xx,FY+8,10,DUST,1.4,{vy:-.5});}, sheet(){if(S.run){ovMode='sheet';invTab='gear';sfx('click');}}, tree(){if(S.run){ovMode='sheet';invTab='tree';sfx('click');}}, tab(t){invTab=t;sfx('click');}, closeSheet(){ovMode=null;sfx('click');}, closeOv(){ovMode=null;sfx('click');},
-  model(){ovMode='model';S.sampSeen=0;UI.roll3();}, camp(){ovMode='camp';sfx('click');},
-  roll3(){S.samples=[1,2,3].map(()=>forgeItem(1+Math.floor(rnd()*12)));}, sample(){UI.roll3();S.sampSeen=0;},
+  model(){S.tm='arm';UI.roll3();scene.at=T;scene.as=0;sfx('click');}, camp(){S.tm='camp';scene.cs=0;sfx('click');}, tback(){S.tm=null;sfx('click');},
+  csel(i){scene.cs=+i;sfx('click');}, asel(i){scene.as=+i;sfx('click');},
+  cbuy(i){const k=Object.keys(UPGRADES)[+i],e0=meta.embers;UI.buy(k);if(meta.embers===e0)return;const x=CAMP_X[+i],col=CAMP_C[+i];for(let n=0;n<22;n++)parts.push({x:160+Math.random()*10-5,y:FY-6-Math.random()*10,vx:(x-160)/34+Math.random()*.6-.3,vy:-1.3-Math.random()*.8,g:.05,life:0,max:620,c:Math.random()<.6?col:'#ffd27a',s:Math.random()<.4?2:1});setTimeout(()=>{rings.push(ring(x,FY-14,4,34,420,col));sparks(x,FY-18,18,[col,'#fff'],2.6,1);sparks(x,FY-18,18,[col,'#fff'],2.6,-1);flashA=.18;flashC=col;},330);},
+  roll3(){S.samples=[1,2,3].map(()=>forgeItem(1+Math.floor(rnd()*12)));}, sample(){UI.roll3();S.sampSeen=0;scene.at=T;scene.as=0;sfx('roll');for(const x of ARM_X){burst(x,FY-12,12,['#fff','#ffe08a'],2,{vy:-1});rings.push(ring(x,FY-40,4,26,320,'#fff3b0'));}},
   buy(k){const c=(meta.up[k]+1)*10;if(meta.embers<c||meta.up[k]>=UPGRADES[k][2])return;meta.embers-=c;meta.up[k]++;saveMeta();sfx('level');},
   stat(k){const p=S.run.p;if(p.points<1)return;p.points--;p[k]++;if(k==='vit')p.hp+=7;if(k==='arc')p.mp+=2;sfx('r1');},
   isel(v){if(invSel===v&&invItem(v)&&S.screen!=='combat'){UI.iuse(v);return;}invSel=invItem(v)?v:null;sfx('click');},
@@ -1968,7 +2065,7 @@ async function act(name,v){
     if(name==='take'&&S.run){const hp_=actors.p;hp_.spr=heroLook();hp_.flash=1.4;tw(hp_,'flash',0,500,lin);hp_.sq=-.5;tw(hp_,'sq',0,320);rings.push(ring(hp_.x,FY-36,6,60,420,'#e0aa45'));hud();await wait(650);}
     const q=Q;Q=[];
     await play(q);
-    if(wantScene()!==sceneKey){await fadeTo(1,200);setupScene();V=S.run?snap():null;renderTop();hud();$('bar').innerHTML='';$('intent').hidden=true;$('logo').hidden=$('roll').hidden=S.screen!=='title';$('ticker').innerHTML='';await fadeTo(0,220);await entrance();}
+    if(wantScene()!==sceneKey){await fadeTo(1,200);setupScene();V=S.run?snap():null;renderTop();hud();$('bar').innerHTML='';$('intent').hidden=true;$('logo').hidden=S.screen!=='title'||!!S.tm;$('ticker').innerHTML='';await fadeTo(0,220);await entrance();}
     if(S.screen==='loot'&&S.run.loot&&!S.run.loot.seen){$('bar').innerHTML='';await lootIntro();}
     if(S.screen==='win')sfx('win');
   }catch(err){console.error(err);fade=0;}
@@ -1980,7 +2077,8 @@ document.addEventListener('click',ev=>{
   if(b&&!b.disabled){act(b.dataset.a,b.dataset.v);return;}
   if(rvItems&&ev.target.closest('#ov')){skipReveal();return;}
   if(ev.target.closest('#stage')&&S.screen==='doors'&&!busy&&!ovMode){if(S.run.pick){const k=pickHit(ev);if(k>=0)act('cpick',k);}else{const i=mapHit(ev);if(i>=0)act('door',i);}}
-  if(ev.target.closest('#stage')&&S.screen==='title'&&!busy&&!ovMode){const c=titleHit(ev);if(c){if(c===S.pick)act('start');else act('pick',c);}}
+  if(ev.target.closest('#stage')&&S.screen==='title'&&!busy&&!ovMode){if(S.tm==='camp'){const i=campHit(ev);if(i>=0)act(clamp(scene.cs||0,0,9)===i?'cbuy':'csel',i);}else if(S.tm==='arm'){const i=armHit(ev);if(i>=0)act('asel',i);}else{const c=titleHit(ev);if(c){if(c===S.pick)act('start');else act('pick',c);}}}
+  if(ev.target.closest('#stage')&&S.screen==='rest'&&!busy&&!ovMode)restGo(restHit(ev));
   if(ev.target.closest('#stage')&&S.screen==='shop'&&!busy&&!ovMode){const j=shopHit(ev);if(j>=0)act(clamp(scene.ss||0,0,99)===j?'wbuy':'wsel',j);}
   if(ev.target.closest('#stage')&&S.screen==='forge'&&!busy&&!ovMode){const i=forgeHit(ev);if(i===8)act('fgo');else if(i>=0)act('faxis',FDIR[i][0]+','+FDIR[i][1]);}
   if(ev.target.closest('#stage')&&S.screen==='loot'&&scene.loot&&!busy&&!ovMode){const r=$('stage').getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W;const i=scene.loot.items.findIndex(v=>Math.abs(v.x-x)<26);if(i>=0){if(scene.loot.sel===i)act('take',i);else act('lsel',i);}}
@@ -1993,7 +2091,9 @@ $('stage').addEventListener('mousemove',ev=>{
   if(S.screen==='doors'&&S.run.pick){scene.ph=pickHit(ev);st.style.cursor=scene.ph>=0?'pointer':'';}
   else if(S.screen==='doors'){const hh=mapHit(ev);if(hh>=0)hoverDoor=hh;st.style.cursor=hh>=0?'pointer':'';}
   else if(S.screen==='loot'&&scene.loot){const i=scene.loot.items.findIndex(v=>Math.abs(v.x-x)<26);st.style.cursor=i>=0?'pointer':'';if(i>=0&&i!==scene.loot.sel){UI.lsel(i,1);renderBar();}}
+  else if(S.screen==='title'&&S.tm){const i=S.tm==='camp'?(scene.ch=campHit(ev)):(scene.ah=armHit(ev));st.style.cursor=i>=0?'pointer':'';}
   else if(S.screen==='title'){scene.th=ovMode?null:titleHit(ev);st.style.cursor=scene.th?'pointer':'';}
+  else if(S.screen==='rest'){scene.rh=restHit(ev);st.style.cursor=scene.rh>=0?'pointer':'';}
   else if(S.screen==='shop'){scene.sh=shopHit(ev);st.style.cursor=scene.sh>=0?'pointer':'';}
   else if(S.screen==='forge'){scene.fh=forgeHit(ev);st.style.cursor=scene.fh>=0?'pointer':'';}
   else st.style.cursor='';
@@ -2013,6 +2113,8 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&ovMode){act(ovMode==='sheet'?'closeSheet':'closeOv');return;}
   if(S.run&&S.run.pick&&S.screen==='doors'&&!ovMode&&!busy){const i=+ev.key-1;if(i>=0&&i<S.run.pick.length)act('cpick',i);return;}
   if(ovMode||busy)return;
+  if(S.screen==='title'&&S.tm){const camp=S.tm==='camp',n=camp?4:3,j=clamp((camp?scene.cs:scene.as)||0,0,n-1),i=+ev.key-1;if(ev.key==='Escape')act('tback');else if(i>=0&&i<n)act(camp?'csel':'asel',i);else if(ev.key==='ArrowRight')act(camp?'csel':'asel',(j+1)%n);else if(ev.key==='ArrowLeft')act(camp?'csel':'asel',(j+n-1)%n);else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON')act(camp?'cbuy':'sample',j);return;}
+  if(S.screen==='rest'){if(ev.key==='1')restGo(0);else if(ev.key==='2')restGo(1);return;}
   if(S.screen==='title'){const cs=Object.keys(CLASSES),i=cs.indexOf(S.pick);if(ev.key==='ArrowRight')act('pick',cs[(i+1)%cs.length]);else if(ev.key==='ArrowLeft')act('pick',cs[(i+cs.length-1)%cs.length]);else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON')act('start');return;}
   if(S.screen==='combat'){const n=skillsOf().length,k=+ev.key;if(k===1)act('strike');else if(k>=2&&k<=n+1)act('skill',k-2);else if(k===n+2)act('guard');else if(k===n+3)act('potion');}
   else if(S.screen==='doors'){const i=+ev.key-1,n=S.run.doors.length;if(i>=0&&i<n)act('door',i);else if(ev.key==='ArrowRight'||ev.key==='ArrowDown'){ev.preventDefault();hoverDoor=(hoverDoor+1)%n;}else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp'){ev.preventDefault();hoverDoor=(hoverDoor+n-1)%n;}else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON'){ev.preventDefault();act('door',clamp(hoverDoor,0,n-1));}}
