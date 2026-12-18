@@ -7,5 +7,6 @@ A turn-based roguelite RPG that runs in the browser. Pick a class, travel a gene
 - Paper-doll inventory, backpack, shop, augments and a forge
 - A new overworld map every run, with choices made on the map
 - Skill augments rolled from your class and abilities
+- A generated soundtrack: each run composes its own tunes per region and fight
 
 Everything is in `index.html`; there is no build step. Open the file, or serve the folder with any static server.
