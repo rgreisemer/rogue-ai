@@ -288,6 +288,16 @@ input[type=range]{accent-color:var(--brass);width:180px}
 .pick:hover b{color:#fff3b0}
 @keyframes pk{from{opacity:0;transform:translateX(-26px)}}
 @media (max-width:700px){.pick{grid-template-columns:22px minmax(0,1fr)} .pick small,.pick b{grid-column:2}}
+.fbar{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(170px,.5fr);gap:18px;border-top:2px solid var(--fc);padding:10px 2px}
+.fbar .ltabs{flex-direction:row;align-items:flex-start;gap:2px}
+.fbar .ltab.on{border-color:var(--fc)}
+.frunes{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:4px}
+.rune{background:none;border:0;border-bottom:2px solid transparent;padding:3px 0;cursor:pointer;font:700 16px/1.1 var(--display);color:var(--c);opacity:.7}
+.rune:hover,.rune:focus-visible,.rune.on{opacity:1;border-bottom-color:var(--c);outline:none}
+#frl{position:absolute;inset:0;transition:opacity .15s}
+#frl span{position:absolute;transform:translate(-50%,-50%);font:700 max(8px,1.25cqw)/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--c);opacity:.6;text-shadow:0 1px 2px #000,0 0 5px #000;white-space:nowrap}
+#frl span.on{opacity:1;font-size:max(9px,1.5cqw)}
+@media (max-width:700px){.fbar{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -1151,6 +1161,38 @@ function drawMap(){
   cx.globalAlpha=.4;cx.fillStyle='#000';cx.beginPath();cx.ellipse(hx,hy+7,7,2,0,0,6.3);cx.fill();cx.globalAlpha=1;
   cx.drawImage(hs.c,hx-Math.round(hs.c.width/2)-1,hy-hs.c.height+9+bob);
 }
+const FGX=204;
+/* the forge: the piece you are making floats over the anvil inside a ring of eight rune stones */
+const FDIR=[[0,1,'Might','attack and strength','#e0aa45'],[1,1,'Finesse','crit and dodge','#74c992'],[2,1,'Arcana','mana and spells','#c08fff'],[3,1,'Vitality','health and armor','#d24f44'],[4,1,'Fire','burning hits','#ff8a52'],[4,-1,'Frost','a chance to freeze','#6fabff'],[5,1,'Blessed','regeneration','#fff3b0'],[5,-1,'Cursed','more power, at a cost in health','#a06bd8']];
+const frune=i=>{const a=i/8*6.283-1.571;return [FGX+Math.cos(a)*70,FY-64+Math.sin(a)*42];};
+const fghost=(slot,z)=>({slot,noun:{weapon:STARTER[S.run?S.run.cls:'blade'],helm:'Helm',armor:'Plate',boots:'Boots',charm:'Ring'}[slot],name:'ghost'+slot,r:0,z,pw:[]});
+function forgeHit(ev){const r=$('stage').getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;
+  for(let i=0;i<8;i++){const [rx,ry]=frune(i);if(Math.hypot(rx-x,ry-y)<13)return i;}
+  return Math.abs(x-FGX)<24&&y>FY-86&&y<FY+10?8:-1;}
+function drawForge(){
+  const st=S.screen==='forge'&&S.run;
+  glow(FGX,FY-4,76+Math.sin(T/240)*3,'#ff8a3a',.3);drawAnvil(FGX,FY+6);
+  if(!RM&&Math.random()<.12)parts.push({x:150+Math.random()*20,y:FY-9,vx:Math.random()*.6-.3,vy:-.8-Math.random()*.6,g:.02,life:0,max:600,c:Math.random()<.5?'#ffd27a':'#ff9a3a',s:1});
+  if(!st){const fl=$('frl');if(fl)fl.remove();return;}
+  const F=S.run.forge,si=FDIR.findIndex(d=>d[0]===F.axis&&d[1]===F.sign),col=FDIR[si][4],z=[0,0,0,0,0,0];z[F.axis]=2.2*F.sign;
+  const sp=itemSprite(fghost(F.slot,z)),by=FY-64+(RM?0:Math.sin(T/300)*2.5),hv=scene.fh,w3=sp.c.width*3;
+  // faint ring joining the stones
+  cx.globalAlpha=.25;cx.strokeStyle=col;cx.lineWidth=1;cx.setLineDash([2,4]);cx.lineDashOffset=-T/90;cx.beginPath();cx.ellipse(FGX,FY-64,70,42,0,0,6.3);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;
+  const g=cx.createLinearGradient(0,FY-6,0,by);g.addColorStop(0,'#ff9a3a');g.addColorStop(1,'rgba(0,0,0,0)');cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.fillStyle=g;cx.fillRect(FGX-9,by,18,FY-6-by);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
+  glow(FGX,by,(hv===8?40:32)+Math.sin(T/180)*3,col,hv===8?.8:.6);
+  cx.globalAlpha=.92;cx.drawImage(sp.c,Math.round(FGX-w3/2),Math.round(by-w3/2),w3,w3);cx.globalAlpha=1;
+  FDIR.forEach((d,i)=>{const [x,y0]=frune(i),on=i===si,h=i===hv,y=y0+(RM?0:Math.sin(T/380+i)*1.5),r=on?8:h?7:5;
+    if(on&&!RM&&Math.random()<.7)parts.push({x:x+Math.random()*4-2,y:y+Math.random()*4-2,vx:(FGX-x)/34,vy:(by-y)/34,g:0,life:0,max:540,c:Math.random()<.65?d[4]:'#fff',s:Math.random()<.3?2:1});
+    glow(x,y,on?24:h?17:10,d[4],on?.85:h?.65:.3);
+    const dia=q=>{cx.beginPath();cx.moveTo(x,y-q);cx.lineTo(x+q,y);cx.lineTo(x,y+q);cx.lineTo(x-q,y);cx.closePath();};
+    cx.fillStyle='#120e19';dia(r+2);cx.fill();cx.fillStyle=on||h?d[4]:'#2a2238';dia(r);cx.fill();
+    cx.fillStyle=on?'#fff':d[4];dia(on?3:2);cx.fill();
+    if(on){cx.strokeStyle=d[4];cx.lineWidth=1;cx.setLineDash([3,3]);cx.lineDashOffset=T/60;cx.beginPath();cx.arc(x,y,r+6,0,6.3);cx.stroke();cx.setLineDash([]);}});
+  let fl=$('frl');
+  if(!fl){fl=document.createElement('div');fl.id='frl';fl.innerHTML=FDIR.map((d,i)=>{const [x,y]=frune(i);return `<span style="left:${x/W*100}%;top:${(y+(y<FY-64?-13:13))/H*100}%;--c:${d[4]}">${d[2]}</span>`;}).join('');$('floats').appendChild(fl);scene.frlSel=-1;}
+  if(scene.frlSel!==si){scene.frlSel=si;[...fl.children].forEach((c,i)=>c.classList.toggle('on',i===si));}
+  fl.style.opacity=busy||ovMode?0:1;
+}
 function drawTorch(x,y){
   cx.fillStyle='#2c2420';cx.fillRect(x-1,y,3,7);cx.fillRect(x-3,y,7,2);
   const f=Math.sin(T/80+x)*1.5+Math.sin(T/37+x*2);
@@ -1178,7 +1220,7 @@ function drawActor(a,dim){
 /* loot floats on the stage: each item pops out, the model's six bars jitter above it, then settle and a rarity beam fires */
 const lootXs=n=>n===1?[214]:n===2?[176,252]:[154,214,274];
 function buildLootView(done){
-  const L=S.run.loot,xs=lootXs(L.items.length),o=scene.kind==='forge'?{x:196,y:FY-12}:{x:scene.chest?scene.chest.x:214,y:FY-10};
+  const L=S.run.loot,xs=lootXs(L.items.length),o=scene.kind==='forge'?{x:FGX,y:FY-12}:{x:scene.chest?scene.chest.x:214,y:FY-10};
   scene.loot={sel:Math.min(L.sel||0,L.items.length-1),items:L.items.map((it,i)=>({it,spr:itemSprite(it),x:done?xs[i]:o.x,y:done?FY-62:o.y,tx:xs[i],ty:FY-62,st:done?2:0,a:done?1:0,ph:i*1.7}))};
 }
 function drawLoot(){
@@ -1244,7 +1286,7 @@ function frame_(now){
       if(sel)glow(xs[c],FY-26,58,'#e0aa45',.3);drawActor(a,sel?1:.38);}
   }
 
-  if(k==='forge'){drawDoor(246,44,54,'forge',null,false);glow(246,FY-20,60,'#ff8a3a',.3);drawAnvil(196,FY+6);}
+  if(k==='forge')drawForge();
   if(k==='rest')drawFire(176,FY+8,true);
   if(k==='shop')drawStall(226);
   if(scene.chest){const c=scene.chest;drawChest(c.x,FY+6+(c.dy||0),c.open,c.col);}
@@ -1288,12 +1330,12 @@ function setupScene(){
   scene={kind:k,biome:R?Math.min(2,Math.floor((Math.min(R.floor,LAST_FLOOR)-1)/5)):0,chest:null,loot:null,doorX:[],doorSpr:[]};
   hoverDoor=-1;parts=[];slashes=[];orbs=[];impacts=[];rings=[];bolts=[];
   const p=actors.p,e=actors.e;Object.assign(p,{dx:0,dy:0,flash:0,alpha:1,sc:4,sq:0,ghost:0,vis:k!=='title'&&k!=='doors',menace:false});Object.assign(e,{dx:0,dy:0,flash:0,alpha:1,sq:0,ghost:0,vis:false,menace:false,rage:false});
-  if(R){p.spr=heroLook();p.x=k==='battle'?82:k==='doors'?46:k==='rest'?132:k==='forge'?150:k==='shop'?130:110;}
+  if(R){p.spr=heroLook();p.x=k==='battle'?82:k==='doors'?46:k==='rest'?132:k==='forge'?56:k==='shop'?130:110;}
   if(k==='battle'&&R.e){viewE=R.e;e.spr=monsterSprite(R.e);e.sc=R.e.kind==='boss'?6:R.e.kind==='elite'||R.e.r>=2?5:4;e.x=238;e.vis=true;e.menace=R.e.intent==='crush';}
   if(k==='battle'&&S.screen==='loot')scene.chest={x:238,open:true,col:RCOL[Math.max(...R.loot.items.map(i=>i.r))]};
   if(k==='battle'&&S.screen==='dead')p.alpha=.25;
   if(k==='cache')scene.chest={x:204,open:S.screen==='loot'};
-  if(k==='doors'&&R.map){const cur=R.pos?R.map.layers[R.pos[0]][R.pos[1]]:{x:18,y:106};scene.tok={x:cur.x,y:cur.y};scene.cam=clamp(cur.x-104,0,MW-W);scene.mapCv=null;scene.rev=0;scene.go=null;scene.walk=null;scene.infoSel=-1;hoverDoor=0;}{const mi=$('minfo');if(mi)mi.remove();}
+  if(k==='doors'&&R.map){const cur=R.pos?R.map.layers[R.pos[0]][R.pos[1]]:{x:18,y:106};scene.tok={x:cur.x,y:cur.y};scene.cam=clamp(cur.x-104,0,MW-W);scene.mapCv=null;scene.rev=0;scene.go=null;scene.walk=null;scene.infoSel=-1;hoverDoor=0;}{const mi=$('minfo');if(mi)mi.remove();const fl=$('frl');if(fl)fl.remove();}
   if(S.screen==='loot'&&R.loot.seen)buildLootView(true);
   buildBg();
 }
@@ -1371,7 +1413,7 @@ const ANIM={
   levelup:async e=>{apply(e);sfx('level');for(const k of [0,1,2])setTimeout(()=>rings.push(ring(actors.p.x,FY+2,4,64,540,'#e0aa45',.3)),k*140);const a=actors.p;a.flash=1;tw(a,'flash',0,500,lin);
     for(let i=0;i<40;i++)parts.push({x:a.x-14+Math.random()*28,y:FY-Math.random()*8,vx:0,vy:-.8-Math.random()*1.4,g:0,life:0,max:700+Math.random()*500,c:Math.random()<.5?'#e0aa45':'#fff3b0',s:Math.random()<.3?2:1});
     float(50,44,'Level '+e.level+'<small>Three points to spend</small>','card');await wait(900);},
-  forge:async e=>{for(let i=0;i<3;i++){await tw(actors.p,'dy',-5,90);await tw(actors.p,'dy',0,60,easeIn);sfx('clang');shake=2.5;burst(196,FY-9,16,['#ffe08a','#ff9a3a','#fff'],2,{vy:-1,g:.09});await wait(150);}await wait(150);}
+  forge:async e=>{for(let i=0;i<3;i++){await tw(actors.p,'dy',-5,90);await tw(actors.p,'dy',0,60,easeIn);sfx('clang');shake=2.5;burst(FGX,FY-9,22,['#ffe08a','#ff9a3a','#fff'],2.4,{vy:-1.2,g:.09});rings.push(ring(FGX,FY-6,4,54,360,'#ffe08a',.4));flashA=.22;flashC='#ffb054';await wait(150);}await wait(150);}
 };
 async function play(q){for(const e of q){try{await (ANIM[e.t]||ANIM.sync)(e);}catch(err){console.error(err);}}cine(0);}
 function fadeTo(v,ms=220){const p=actors.p,on=p.vis&&p.alpha>.1;irisX=on?clamp(p.x+p.dx,30,290):160;irisY=on?FY-34:90;if(scene.kind==='doors'&&scene.tok){irisX=clamp(scene.tok.x-scene.cam,20,300);irisY=scene.tok.y;}return tw(fader,'v',v,ms*1.6,v?easeIn:easeOut);}
@@ -1451,6 +1493,7 @@ function renderBar(){
     h=`<div class="barhead"><h3>A campfire</h3><span class="small dim">One or the other</span></div><div class="cmds two">${cmd('heal','','','','Rest','+'+Math.round(d.maxHp*.3)+' health, full mana',false,'pri')}${cmd('brew','','',ICON.flask,'Brew a potion','Save it for a boss')}</div>`;
   }
   if(sc==='loot')h=vLootBar();
+  if(sc==='forge')h=vForge();
   $('bar').innerHTML=h;
 }
 /* latent bars: the six numbers behind an item */
@@ -1512,12 +1555,13 @@ function vLootBar(){
     <div class="lact">${cmd('take',i,'Enter','','Equip',cur?'Old one goes to your backpack':'The rest becomes shards',false,'pri')}${cmd('stash',i,'','','Stash','Backpack '+R.bag.length+' / '+BAG,R.bag.length>=BAG)}${cmd('salvage','','','','Salvage all','+'+L.items.length*2+' shards, keep your gear')}${L.forged?cmd('fgo','','','','Forge again','3 of your '+R.shards+' shards',R.shards<3):''}</div></div>`;
 }
 function vForge(){
-  const F=S.run.forge;
-  const dirs=[[0,1,'Might','attack, strength'],[1,1,'Finesse','crit, dodge'],[2,1,'Arcana','mana, spells'],[3,1,'Vitality','health, armor'],[4,1,'Fire','burn on hit'],[4,-1,'Frost','freeze chance'],[5,1,'Blessed','regeneration'],[5,-1,'Cursed','stronger, costs health']];
-  return `<h2>The forge</h2><p class="dim lead">The smith makes three pieces. You choose the slot and what they lean toward, and that shapes their type, stats and powers.</p>
-  <div><div class="tag" style="margin-bottom:6px">Slot</div><div class="cmds">${SLOTS.map(s=>`<button class="cmd ${F.slot===s?'sel':''}" data-a="fslot" data-v="${s}" aria-pressed="${F.slot===s}"><b>${cap(s)}</b><small>${S.run.p.gear[s]?esc(S.run.p.gear[s].name):'Empty'}</small></button>`).join('')}</div></div>
-  <div><div class="tag" style="margin-bottom:6px">Push toward</div><div class="axes">${dirs.map(([a,s,n,t])=>`<button class="cmd ${F.axis===a&&F.sign===s?'sel':''}" data-a="faxis" data-v="${a},${s}" aria-pressed="${F.axis===a&&F.sign===s}"><b>${n}</b><small>${t}</small></button>`).join('')}</div></div>
-  <div class="row">${cmd('fgo','','','','Strike the anvil','Forge three, keep one',false,'pri')}${cmd('sheet','','I','','Inventory','Gear and backpack')}</div>`;
+  const R=S.run,F=R.forge,si=FDIR.findIndex(d=>d[0]===F.axis&&d[1]===F.sign),D=FDIR[si],cur=R.p.gear[F.slot];
+  return `<div class="fbar" style="--fc:${D[4]}">
+    <div class="ltabs">${SLOTS.map((sl,i)=>{const it=R.p.gear[sl]||fghost(sl,[0,0,0,0,0,0]);return `<button class="ltab r${R.p.gear[sl]?R.p.gear[sl].r:0} ${F.slot===sl?'on':''}" data-a="fslot" data-v="${sl}" aria-pressed="${F.slot===sl}" aria-label="Forge a ${sl}" title="${cap(sl)}"><img class="px" src="${sprURL(itemSprite(it))}" width="30" height="30" alt="" style="${R.p.gear[sl]?'':'opacity:.35'}"><span class="k">${i+1}</span></button>`;}).join('')}</div>
+    <div class="lmain"><div class="tag">At the forge</div><div class="lnm" style="color:var(--fc)">A ${F.slot} of ${D[2]}</div>
+      <div class="dim">Three pieces that lean toward ${D[3]}. Keep one. ${cur?'It would replace '+esc(cur.name)+'.':'Your '+F.slot+' slot is empty.'}</div>
+      <div class="frunes">${FDIR.map((d,i)=>`<button class="rune ${i===si?'on':''}" style="--c:${d[4]}" data-a="faxis" data-v="${d[0]},${d[1]}" aria-pressed="${i===si}">${d[2]}</button>`).join('')}</div></div>
+    <div class="lact">${cmd('fgo','','Enter','','Strike the anvil','Forge three, keep one',false,'pri')}${cmd('sheet','','I','','Inventory','Gear and backpack')}</div></div>`;
 }
 let invSel=null,dragSrc=null,invTab='gear';
 function invItem(ref){if(!ref||!S.run)return null;const [w,k]=ref.split(':');return (w==='slot'?S.run.p.gear[k]:S.run.bag[+k])||null;}
@@ -1595,7 +1639,6 @@ function renderOv(){
   else if(ovMode==='model'){h=vModel();kind='model';}
   else if(ovMode==='camp'){h=vCamp();kind='camp';}
   else if(S.run&&S.run.pick&&sc==='doors'){h=vPick();kind='pick';}
-  else if(sc==='forge'){h=vForge();kind='forge';}
   else if(sc==='shop'){h=vShop();kind='shop';}
   else if(sc==='dead'||sc==='win'){h=vEnd(sc==='win');kind='end';}
   skipReveal();
@@ -1679,6 +1722,7 @@ document.addEventListener('click',ev=>{
   if(b&&!b.disabled){act(b.dataset.a,b.dataset.v);return;}
   if(rvItems&&ev.target.closest('#ov')){skipReveal();return;}
   if(ev.target.closest('#stage')&&S.screen==='doors'&&!busy&&!ovMode){const i=mapHit(ev);if(i>=0)act('door',i);}
+  if(ev.target.closest('#stage')&&S.screen==='forge'&&!busy&&!ovMode){const i=forgeHit(ev);if(i===8)act('fgo');else if(i>=0)act('faxis',FDIR[i][0]+','+FDIR[i][1]);}
   if(ev.target.closest('#stage')&&S.screen==='loot'&&scene.loot&&!busy&&!ovMode){const r=$('stage').getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W;const i=scene.loot.items.findIndex(v=>Math.abs(v.x-x)<26);if(i>=0){if(scene.loot.sel===i)act('take',i);else act('lsel',i);}}
 });
 document.addEventListener('mouseover',ev=>{if(busy)return;const b=ev.target.closest('[data-door]');if(b)hoverDoor=+b.dataset.door;else if(!ev.target.closest('#stage')&&S.screen!=='doors')hoverDoor=-1;});
@@ -1688,6 +1732,7 @@ $('stage').addEventListener('mousemove',ev=>{
   const r=st.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W;
   if(S.screen==='doors'){const hh=mapHit(ev);if(hh>=0)hoverDoor=hh;st.style.cursor=hh>=0?'pointer':'';}
   else if(S.screen==='loot'&&scene.loot){const i=scene.loot.items.findIndex(v=>Math.abs(v.x-x)<26);st.style.cursor=i>=0?'pointer':'';if(i>=0&&i!==scene.loot.sel){UI.lsel(i,1);renderBar();}}
+  else if(S.screen==='forge'){scene.fh=forgeHit(ev);st.style.cursor=scene.fh>=0?'pointer':'';}
   else st.style.cursor='';
 });
 function mapHit(ev){const r=$('stage').getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W+(scene.cam||0),y=(ev.clientY-r.top)/r.height*H;return S.run.doors.findIndex(n=>n.x!=null&&Math.hypot(n.x-x,n.y-y)<15);}
@@ -1707,6 +1752,7 @@ document.addEventListener('keydown',ev=>{
   if(ovMode||busy)return;
   if(S.screen==='combat'){const n=skillsOf().length,k=+ev.key;if(k===1)act('strike');else if(k>=2&&k<=n+1)act('skill',k-2);else if(k===n+2)act('guard');else if(k===n+3)act('potion');}
   else if(S.screen==='doors'){const i=+ev.key-1,n=S.run.doors.length;if(i>=0&&i<n)act('door',i);else if(ev.key==='ArrowRight'||ev.key==='ArrowDown'){ev.preventDefault();hoverDoor=(hoverDoor+1)%n;}else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp'){ev.preventDefault();hoverDoor=(hoverDoor+n-1)%n;}else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON'){ev.preventDefault();act('door',clamp(hoverDoor,0,n-1));}}
+  else if(S.screen==='forge'){const F=S.run.forge,i=+ev.key-1,si=FDIR.findIndex(d=>d[0]===F.axis&&d[1]===F.sign);if(i>=0&&i<SLOTS.length)act('fslot',SLOTS[i]);else if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){ev.preventDefault();const d=FDIR[(si+(ev.key==='ArrowRight'?1:7))%8];act('faxis',d[0]+','+d[1]);}else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON'){ev.preventDefault();act('fgo');}}
   else if(S.screen==='loot'&&scene.loot){const i=+ev.key-1;if(i>=0&&i<S.run.loot.items.length)act('lsel',i);else if(ev.key==='Enter'){ev.preventDefault();act('take',clamp(S.run.loot.sel||0,0,S.run.loot.items.length-1));}}
 });
 /* the title screen keeps sampling the model in the corner */
