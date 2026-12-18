@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ironroad</title>
-<meta name="claude:search" content="Ironroad is a turn-based roguelite RPG played in the browser. You pick a class, descend fifteen floors, and fight animated side-view battles on a pixel-art stage with enemies that visibly wind up their heavy blows, damage numbers and sound. Every weapon, piece of armor and monster is generated fresh each run: weapon types attack differently and are drawn differently, and rarer gear rolls its own powers. Dark dungeon look in ink and brass. Dungeon crawler, loot game, buildable RPG.">
+<title>Rogue AI</title>
+<meta name="claude:search" content="Rogue AI is a turn-based roguelite RPG played in the browser. You pick a class, cross fifteen stops to kill the AI with gear it generates, and fight animated side-view battles on a pixel-art stage with enemies that visibly wind up their heavy blows, damage numbers and sound. Every weapon, piece of armor and monster is generated fresh each run: weapon types attack differently and are drawn differently, and rarer gear rolls its own powers. Dark dungeon look in ink and brass. Dungeon crawler, loot game, buildable RPG.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -298,20 +298,26 @@ input[type=range]{accent-color:var(--brass);width:180px}
 #frl span{position:absolute;transform:translate(-50%,-50%);font:700 max(8px,1.25cqw)/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--c);opacity:.6;text-shadow:0 1px 2px #000,0 0 5px #000;white-space:nowrap}
 #frl span.on{opacity:1;font-size:max(9px,1.5cqw)}
 @media (max-width:700px){.fbar{grid-template-columns:minmax(0,1fr)}}
+#tinfo{position:absolute;top:31%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.2cqw;width:max-content;max-width:40cqw;text-align:center;text-shadow:0 1px 2px #000,0 0 6px #000;font:500 max(10px,1.4cqw)/1.25 var(--body);color:var(--bone);transition:opacity .15s;animation:rise .3s both;pointer-events:none}
+#tinfo b{font:700 max(15px,2.8cqw)/1 var(--display);color:var(--brass)} #tinfo i{font-style:normal;color:var(--dim)}
+#fprompt{width:100%;background:none;border:0;border-bottom:2px solid var(--fc);color:var(--bone);font:700 22px/1.3 var(--display);padding:2px 0 4px;outline:none}
+#fprompt::placeholder{color:#6d6080;font-weight:500}
+#fread{margin-top:4px} .ask{margin-left:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px}
+.ask.a0{color:var(--dim)} .ask.a1{color:var(--brass)} .ask.a2{color:#ff8a52} .ask.a3{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <div id="game">
-  <div id="top"><span class="wm">Ironroad</span><div id="track"></div>
+  <div id="top"><span class="wm">Rogue AI</span><div id="track"></div>
     <button class="tgl on" id="bInv" data-a="sheet" hidden>Inventory</button>
     <button class="tgl" id="bFast" data-a="fast" aria-pressed="false">Fast</button>
     <button class="tgl" id="bMus" data-a="music" aria-pressed="true">Music</button>
     <button class="tgl" id="bSnd" data-a="sound" aria-pressed="true">Sound</button></div>
   <div id="stage">
     <canvas id="cv" width="320" height="180"></canvas>
-    <div id="logo"><h1>Ironroad</h1><p>Fifteen stops, nothing written in advance. Every blade and beast is forged fresh each run.</p></div>
-    <div id="roll"></div>
+    <div id="logo"><h1>Rogue AI</h1><p>Kill the AI. Use the gear it generates.</p></div>
+    <div id="roll" style="display:none"></div>
     <button class="plate" id="pp" data-a="sheet" aria-label="Open hero sheet"></button>
     <div class="plate" id="ep"></div>
     <div id="intent" hidden></div>
@@ -423,7 +429,7 @@ for(const w of NAME_CORPUS){const s='^^'+w+'$';for(let i=2;i<s.length;i++){const
 
 /* ---------- state, RNG, storage ---------- */
 let S, Q=[];
-const META_KEY='ironroad.meta.v1';
+const META_KEY='rogueai.meta.v1';
 let meta={embers:0,best:0,runs:0,wins:0,vol:1,sound:true,fast:false,up:{vigor:0,flask:0,luck:0,study:0}};
 try{const m=JSON.parse(localStorage.getItem(META_KEY));if(m){meta={...meta,...m,up:{...meta.up,...m.up}};}}catch(e){}
 function saveMeta(){try{localStorage.setItem(META_KEY,JSON.stringify(meta));}catch(e){}}
@@ -455,11 +461,30 @@ function properName(){
     const w=s.slice(2);if(w.length>=4&&w.length<=9&&!NAME_CORPUS.includes(w))return cap(w);}
   return cap(pick(NAME_CORPUS));
 }
+/* Prompted forging: you describe the item in words. The words steer type, stats, rarity and powers, and add up to an ask. Ask past a hidden limit and the piece comes out nerfed. */
+const PW_AX=['might strong strength heavy brutal damage attack sharp savage','finesse fast quick crit critical dodge agile nimble precise swift keen','arcana magic magical arcane mana spell wizard mystic rune runed','vitality health tank tanky tough sturdy hp defense defensive thick hulking','fire fiery flame flaming burn burning lava ember hot molten','frost ice icy cold freeze freezing frozen chill snow glacial','blessed holy regen heal healing divine sacred','cursed curse dark evil blood demonic unholy forbidden hexed'].map(x=>x.split(' '));
+const PW_SLOT={weapon:'weapon sword greatsword blade axe dagger knife staff wand mace hammer maul spear halberd glaive pike rapier sickle scythe cleaver',helm:'helm helmet hat hood crown cowl',armor:'armor armour plate robe mail chestplate vest cuirass',boots:'boots shoes greaves sabatons sandals',charm:'ring amulet charm necklace trinket idol totem sigil'};
+const PW_WK={great:'sword greatsword blade axe cleaver',polearm:'spear halberd glaive pike',rapier:'rapier',dagger:'dagger knife',staff:'staff wand',mace:'mace hammer maul',sickle:'sickle scythe'};
+const PW_RAR={uncommon:[1,1],rare:[2,1],epic:[3,2],legendary:[4,4],mythic:[4,4]};
+const PW_GREED='best ultimate god godly godlike infinite unstoppable op overpowered broken oneshot instakill max maximum maxed invincible immortal unbeatable perfect strongest everything all omnipotent unlimited'.split(' ');
+function parsePrompt(text,slot0){
+  const t=(text||'').toLowerCase(),w=t.match(/[a-z0-9]+/g)||[],has=l=>l.some(x=>w.includes(x));
+  const dirs=[],nudge=[0,0,0,0,0,0];PW_AX.forEach((l,i)=>{if(has(l)){dirs.push(i);nudge[FDIR[i][0]]+=1.7*FDIR[i][1];}});
+  let slot=slot0,named=false;for(const k of SLOTS)if(has(PW_SLOT[k].split(' '))){slot=k;named=true;break;}
+  let wk=null;if(slot==='weapon')for(const k in PW_WK)if(has(PW_WK[k].split(' '))){wk=k;break;}
+  let minR=0,P=dirs.length,rar='';for(const k in PW_RAR)if(w.includes(k)&&PW_RAR[k][0]>=minR){minR=PW_RAR[k][0];rar=k;}
+  if(rar)P+=PW_RAR[rar][1];
+  const grp=slot==='weapon'?'w':slot==='charm'?'c':'a',pw=POWERS.filter(x=>x.s===grp&&t.includes(x.n.toLowerCase())).slice(0,1);P+=pw.length*2;
+  const greed=w.filter(x=>PW_GREED.includes(x)).length+(/one.?shot|insta.?kill/.test(t)?1:0);P+=greed*3;
+  if(w.some(x=>/^\d+$/.test(x)&&+x>=100))P+=2;
+  return {slot,named,wk,dirs,nudge,minR,rar,pw,P,greed,lvl:P<=2?0:P<=4?1:P<=6?2:3};
+}
+function fparse(){const F=S.run.forge,k=(F.text||'')+'|'+F.slot;if(scene.ppk!==k){scene.ppk=k;scene.pp=parsePrompt(F.text,F.slot);}return scene.pp;}
 function forgeItem(floor,o={}){
   const slot=o.slot||pick(SLOTS);
   let {z,r}=latent(spread(floor),o.minR);
   if(o.nudge)z=z.map((x,i)=>x+o.nudge[i]);
-  let B=(7+floor*2.4)*R_MULT[r]*(SLOT_BUDGET[slot]||1);
+  let B=(7+floor*2.4)*R_MULT[r]*(SLOT_BUDGET[slot]||1)*(o.mult||1);
   const cursed=z[5]<-1; if(cursed)B*=1.3;
   const act=Object.entries(MODEL.dec).map(([k,d])=>[k,Math.max(0,dot(d.w,z)+decBias(k,d,slot))]).filter(a=>a[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,2+r);
   const main=slot==='weapon'?'atk':slot==='charm'?null:'arm';
@@ -470,12 +495,14 @@ function forgeItem(floor,o={}){
   if(main&&!mods[main])mods[main]=1;
   if(mods.chill)mods.chill=Math.min(30,mods.chill); if(mods.leech)mods.leech=Math.min(25,mods.leech); if(mods.crit)mods.crit=Math.min(45,mods.crit);
   if(cursed)mods.hp=(mods.hp||0)-Math.round(5+floor*1.6);
-  const pre=sampleWord(MODEL.prefix,z),noun=sampleWord(MODEL.noun[slot],z);
+  const pre=sampleWord(MODEL.prefix,z),noun=(()=>{const f=o.wk&&slot==='weapon'?MODEL.noun.weapon.filter(x=>NOUN_WK[x[0]]===o.wk):[];return sampleWord(f.length?f:MODEL.noun[slot],z);})();
   let name=pre+' '+noun;
   if(r>=1)name+=' '+sampleWord(MODEL.suffix,z);
   if(r>=4)name=properName()+'’s '+name;
   const pw=[];if(r>=2){const grp=slot==='weapon'?'w':slot==='charm'?'c':'a',pool=POWERS.filter(P=>P.s===grp).map(P=>[P.id,P.v]);pw.push(sampleWord(pool,z));if(r>=4){const b=sampleWord(pool.filter(x=>x[0]!==pw[0]),z);pw.push(b);}}
-  return {slot,name,noun,r,z:z.map(x=>+x.toFixed(2)),mods,cursed,pw};
+  if(o.pwAsk&&pw.length&&POWERS.some(P=>P.id===o.pwAsk&&P.s===(slot==='weapon'?'w':slot==='charm'?'c':'a'))){if(pw[1]===o.pwAsk)pw.pop();pw[0]=o.pwAsk;}
+  if(o.nerf){for(const k in mods)if(mods[k]>0)mods[k]=Math.max(k===main?1:0,Math.round(mods[k]*.3));r=0;pw.length=0;name='Nerfed '+pre+' '+noun;}
+  return {slot,name,noun,r,z:z.map(x=>+x.toFixed(2)),mods,cursed,pw,nerf:!!o.nerf};
 }
 function spawnEnemy(floor,kind){
   let {z,r}=latent(spread(floor),kind==='boss'?3:kind==='elite'?2:0);
@@ -493,6 +520,7 @@ function spawnEnemy(floor,kind){
   if(z[5]<-.8)traits.push(['Vampiric','heals from its hits']);
   let name=sampleWord(MODEL.prefix,z)+' '+sampleWord(MODEL.creature,z);
   if(boss||r>=3)name=properName()+', the '+name;
+  if(boss&&floor>=LAST_FLOOR)name='AI';
   hp=Math.round(hp);
   return {name,r,kind,z:z.map(x=>+x.toFixed(2)),hp,maxHp:hp,atk:Math.round(atk),
     arm:Math.max(0,Math.round(floor*.6+z[3]*1.5)),dodge:clamp(Math.round(z[1]*6),0,30),crit:clamp(Math.round(5+z[1]*4),0,35),
@@ -606,7 +634,7 @@ function genMap(){
 }
 function startRun(cls){
   const C=CLASSES[cls];
-  S.run={cau:[],pick:null,map:null,pos:null,path:[],bag:[],tree:{},augs:[],coins:0,shop:null,cls,floor:0,kills:0,bosses:0,shards:2,log:[],loot:null,e:null,doors:[],lvSeen:1,forge:{slot:'weapon',axis:0,sign:1},
+  S.run={cau:[],pick:null,map:null,pos:null,path:[],bag:[],tree:{},augs:[],coins:0,shop:null,cls,floor:0,kills:0,bosses:0,shards:2,log:[],loot:null,e:null,doors:[],lvSeen:1,forge:{slot:'weapon',text:''},
     p:{...C.st,level:1,xp:0,points:meta.up.study,sp:1,fort:0,hp:1,mp:1,potions:1+meta.up.flask,burn:null,guard:false,gear:{weapon:null,helm:null,armor:null,boots:null,charm:null}}};
   const p=S.run.p;
   p.gear.weapon=forgeItem(1,{slot:'weapon',nudge:C.nudge});
@@ -803,10 +831,11 @@ const A={
   stash(i){const R=S.run,it=R.loot.items[+i];if(!it||R.bag.length>=BAG)return;R.bag.push(it);const rest=R.loot.items.length-1;R.shards+=rest;
     log('Stashed '+it.name+' in your backpack. +'+rest+' shards.','m');nextFloor();},
   salvage(){const R=S.run,n=R.loot.items.length*2;R.shards+=n;log('Salvaged everything for '+n+' shards.','m');nextFloor();},
-  fgo(){const R=S.run,F=R.forge,nudge=[0,0,0,0,0,0];nudge[F.axis]=1.7*F.sign;
+  fgo(){const R=S.run,F=R.forge,P=parsePrompt(F.text,F.slot),cap=5+Math.floor(rnd()*4),bust=P.P>cap;
     if(R.loot){if(R.shards<3)return;R.shards-=3;}
-    ev('forge');
-    R.loot={title:'Fresh from the forge',forged:1,items:[1,2,3].map(()=>forgeItem(R.floor+1,{slot:F.slot,nudge}))};S.screen='loot';},
+    ev('forge');if(bust)ev('call',{text:'Nerfed'});
+    log(bust?'Too much asked. All three pieces come out nerfed.':P.P>=5?'A greedy ask, and the forge let it through.':'The forge turns out three pieces.',bust?'b':'m');
+    R.loot={title:bust?'Nerfed':'Fresh from the forge',forged:1,items:[1,2,3].map(()=>forgeItem(R.floor+1,{slot:P.slot,nudge:P.nudge,minR:bust?0:P.minR,wk:P.wk,pwAsk:P.pw[0]&&P.pw[0].id,mult:1+.07*P.P,nerf:bust}))};S.screen='loot';},
   heal(){const p=S.run.p,d=derive(),h=Math.round(d.maxHp*.3);p.hp=Math.min(d.maxHp,p.hp+h);p.mp=d.maxMp;ev('heal',{who:'p',n:h,msg:'You rest: +'+h+' health, mana restored.',c:'g'});nextFloor();},
   brew(){S.run.p.potions++;ev('status',{who:'p',text:'+1 potion',k:'good',msg:'You brew a potion.',c:'g'});nextFloor();},
   title(){S.run=null;S.screen='title';}
@@ -1242,7 +1271,7 @@ const FGX=204;
 /* the forge: the piece you are making floats over the anvil inside a ring of eight rune stones */
 const FDIR=[[0,1,'Might','attack and strength','#e0aa45'],[1,1,'Finesse','crit and dodge','#74c992'],[2,1,'Arcana','mana and spells','#c08fff'],[3,1,'Vitality','health and armor','#d24f44'],[4,1,'Fire','burning hits','#ff8a52'],[4,-1,'Frost','a chance to freeze','#6fabff'],[5,1,'Blessed','regeneration','#fff3b0'],[5,-1,'Cursed','more power, at a cost in health','#a06bd8']];
 const frune=i=>{const a=i/8*6.283-1.571;return [FGX+Math.cos(a)*70,FY-64+Math.sin(a)*42];};
-const fghost=(slot,z)=>({slot,noun:{weapon:STARTER[S.run?S.run.cls:'blade'],helm:'Helm',armor:'Plate',boots:'Boots',charm:'Ring'}[slot],name:'ghost'+slot,r:0,z,pw:[]});
+const fghost=(slot,z,wk)=>({slot,noun:{weapon:(wk&&Object.keys(NOUN_WK).find(n=>NOUN_WK[n]===wk))||STARTER[S.run?S.run.cls:'blade'],helm:'Helm',armor:'Plate',boots:'Boots',charm:'Ring'}[slot],name:'ghost'+slot+(wk||''),r:0,z,pw:[]});
 function forgeHit(ev){const r=$('stage').getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;
   for(let i=0;i<8;i++){const [rx,ry]=frune(i);if(Math.hypot(rx-x,ry-y)<13)return i;}
   return Math.abs(x-FGX)<24&&y>FY-86&&y<FY+10?8:-1;}
@@ -1251,14 +1280,14 @@ function drawForge(){
   glow(FGX,FY-4,76+Math.sin(T/240)*3,'#ff8a3a',.3);drawAnvil(FGX,FY+6);
   if(!RM&&Math.random()<.12)parts.push({x:150+Math.random()*20,y:FY-9,vx:Math.random()*.6-.3,vy:-.8-Math.random()*.6,g:.02,life:0,max:600,c:Math.random()<.5?'#ffd27a':'#ff9a3a',s:1});
   if(!st){const fl=$('frl');if(fl)fl.remove();return;}
-  const F=S.run.forge,si=FDIR.findIndex(d=>d[0]===F.axis&&d[1]===F.sign),col=FDIR[si][4],z=[0,0,0,0,0,0];z[F.axis]=2.2*F.sign;
-  const sp=itemSprite(fghost(F.slot,z)),by=FY-64+(RM?0:Math.sin(T/300)*2.5),hv=scene.fh,w3=sp.c.width*3;
+  const F=S.run.forge,PP=fparse(),col=PP.dirs.length?FDIR[PP.dirs[0]][4]:'#e0aa45',z=PP.nudge.map(x=>x*1.3);
+  const sp=itemSprite(fghost(PP.slot,z,PP.wk)),by=FY-64+(RM?0:Math.sin(T/300)*2.5),hv=scene.fh,w3=sp.c.width*3;
   // faint ring joining the stones
   cx.globalAlpha=.25;cx.strokeStyle=col;cx.lineWidth=1;cx.setLineDash([2,4]);cx.lineDashOffset=-T/90;cx.beginPath();cx.ellipse(FGX,FY-64,70,42,0,0,6.3);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;
   const g=cx.createLinearGradient(0,FY-6,0,by);g.addColorStop(0,'#ff9a3a');g.addColorStop(1,'rgba(0,0,0,0)');cx.globalCompositeOperation='lighter';cx.globalAlpha=.35;cx.fillStyle=g;cx.fillRect(FGX-9,by,18,FY-6-by);cx.globalCompositeOperation='source-over';cx.globalAlpha=1;
   glow(FGX,by,(hv===8?40:32)+Math.sin(T/180)*3,col,hv===8?.8:.6);
   cx.globalAlpha=.92;cx.drawImage(sp.c,Math.round(FGX-w3/2),Math.round(by-w3/2),w3,w3);cx.globalAlpha=1;
-  FDIR.forEach((d,i)=>{const [x,y0]=frune(i),on=i===si,h=i===hv,y=y0+(RM?0:Math.sin(T/380+i)*1.5),r=on?8:h?7:5;
+  FDIR.forEach((d,i)=>{const [x,y0]=frune(i),on=PP.dirs.includes(i),h=i===hv,y=y0+(RM?0:Math.sin(T/380+i)*1.5),r=on?8:h?7:5;
     if(on&&!RM&&Math.random()<.7)parts.push({x:x+Math.random()*4-2,y:y+Math.random()*4-2,vx:(FGX-x)/34,vy:(by-y)/34,g:0,life:0,max:540,c:Math.random()<.65?d[4]:'#fff',s:Math.random()<.3?2:1});
     glow(x,y,on?24:h?17:10,d[4],on?.85:h?.65:.3);
     const dia=q=>{cx.beginPath();cx.moveTo(x,y-q);cx.lineTo(x+q,y);cx.lineTo(x,y+q);cx.lineTo(x-q,y);cx.closePath();};
@@ -1267,7 +1296,7 @@ function drawForge(){
     if(on){cx.strokeStyle=d[4];cx.lineWidth=1;cx.setLineDash([3,3]);cx.lineDashOffset=T/60;cx.beginPath();cx.arc(x,y,r+6,0,6.3);cx.stroke();cx.setLineDash([]);}});
   let fl=$('frl');
   if(!fl){fl=document.createElement('div');fl.id='frl';fl.innerHTML=FDIR.map((d,i)=>{const [x,y]=frune(i);return `<span style="left:${x/W*100}%;top:${(y+(y<FY-64?-13:13))/H*100}%;--c:${d[4]}">${d[2]}</span>`;}).join('');$('floats').appendChild(fl);scene.frlSel=-1;}
-  if(scene.frlSel!==si){scene.frlSel=si;[...fl.children].forEach((c,i)=>c.classList.toggle('on',i===si));}
+  {const k=PP.dirs.join();if(scene.frlSel!==k){scene.frlSel=k;[...fl.children].forEach((c,i)=>c.classList.toggle('on',PP.dirs.includes(i)));}}
   fl.style.opacity=busy||ovMode?0:1;
 }
 function drawTorch(x,y){
@@ -1360,8 +1389,12 @@ function frame_(now){
   if(k==='title'){
     drawDoor(160,64,100,'stairs',null,false);
     const xs={blade:96,hexer:160,warden:224};
-    for(const c in xs){const sel=S.pick===c,s=heroLook(c,{}),a={x:xs[c],y:FY+(sel?10:2),dx:0,dy:sel&&!RM?-Math.abs(Math.sin(T/260))*4:0,flash:0,alpha:1,sc:sel?4:3,spr:s,vis:true,ph:xs[c]};
-      if(sel)glow(xs[c],FY-26,58,'#e0aa45',.3);drawActor(a,sel?1:.38);}
+    for(const c in xs){const sel=S.pick===c,hov=scene.th===c&&!sel,hp=sel&&scene.pickT?Math.max(0,1-(T-scene.pickT)/340):0,s=heroLook(c,{}),a={x:xs[c],y:FY+(sel?10:2),dx:0,dy:(sel&&!RM?-Math.abs(Math.sin(T/260))*4:0)-Math.sin(hp*Math.PI)*14,flash:hp>.7?.8:0,alpha:1,sc:sel?4:3,spr:s,vis:true,ph:xs[c]};
+      if(sel)glow(xs[c],FY-26,58,'#e0aa45',.3);else if(hov)glow(xs[c],FY-20,40,'#fff3b0',.25);drawActor(a,sel?1:hov?.75:.38);}
+    let ti=$('tinfo');
+    if(!ti||scene.tiSel!==S.pick){if(ti)ti.remove();const C=CLASSES[S.pick];ti=document.createElement('div');ti.id='tinfo';ti.style.left=(xs[S.pick]/W*100)+'%';
+      ti.innerHTML=`<b>${C.name}</b><span>${C.blurb}</span><i>${Object.keys(STATS).map(k=>STATS[k][0]+' '+C.st[k]).join(' · ')}</i>`;$('floats').appendChild(ti);scene.tiSel=S.pick;}
+    ti.style.opacity=ovMode||busy?0:1;
   }
 
   if(k==='forge')drawForge();
@@ -1413,7 +1446,7 @@ function setupScene(){
   if(k==='battle'&&S.screen==='loot')scene.chest={x:238,open:true,col:RCOL[Math.max(...R.loot.items.map(i=>i.r))]};
   if(k==='battle'&&S.screen==='dead')p.alpha=.25;
   if(k==='cache')scene.chest={x:204,open:S.screen==='loot'};
-  if(k==='doors'&&R.map){const cur=R.pos?R.map.layers[R.pos[0]][R.pos[1]]:{x:18,y:106};scene.tok={x:cur.x,y:cur.y};scene.cam=clamp(cur.x-104,0,MW-W);scene.mapCv=null;scene.rev=0;scene.go=null;scene.walk=null;scene.infoSel=-1;hoverDoor=0;}{const mi=$('minfo');if(mi)mi.remove();const fl=$('frl');if(fl)fl.remove();}
+  if(k==='doors'&&R.map){const cur=R.pos?R.map.layers[R.pos[0]][R.pos[1]]:{x:18,y:106};scene.tok={x:cur.x,y:cur.y};scene.cam=clamp(cur.x-104,0,MW-W);scene.mapCv=null;scene.rev=0;scene.go=null;scene.walk=null;scene.infoSel=-1;hoverDoor=0;}{const mi=$('minfo');if(mi)mi.remove();const fl=$('frl');if(fl)fl.remove();const ti=$('tinfo');if(ti)ti.remove();}
   if(S.screen==='loot'&&R.loot.seen)buildLootView(true);
   buildBg();
 }
@@ -1554,8 +1587,7 @@ const cmd=(a,v,key,icon,title,sub,dis,cls='')=>`<button class="cmd ${cls}" data-
 function renderBar(){
   const R=S.run,sc=S.screen;let h='';
   if(sc==='title'){
-    h=`<div class="cmds three">`+Object.entries(CLASSES).map(([k,C])=>`<button class="cmd ${S.pick===k?'sel':''}" data-a="pick" data-v="${k}" aria-pressed="${S.pick===k}"><b>${C.name}</b><small>${C.blurb}</small><small>${Object.keys(STATS).map(s=>STATS[s][0]+' '+C.st[s]).join(' · ')}</small></button>`).join('')+`</div>
-    <div class="cmds go">${cmd('start','','',ICON.down,'Descend as '+CLASSES[S.pick].name,CLASSES[S.pick].skills.map(s=>s.n).join(' and ')+'. Fifteen stops, three bosses.',false,'pri')}${cmd('camp','','','','Camp',meta.embers+' embers for permanent upgrades')}${cmd('model','','','','Armory','See what waits below. Set the chaos.')}</div>`;
+    h=`<div class="roads"><button class="road" style="--rc:var(--brass)" data-a="start">Start as ${CLASSES[S.pick].name}</button><button class="road" data-a="camp">Camp · ${meta.embers} embers</button><button class="road" data-a="model">Armory</button></div><p class="small dim">Click a hero to choose. Click them again, or press Enter, to set out.</p>`;
   }else if(sc==='combat'){
     const p=R.p,e=R.e,d=derive(),C=CLASSES[R.cls];
     const SK=skillsOf(),n=SK.length;
@@ -1592,7 +1624,7 @@ function modList(it,cur){
 }
 function itemCard(it,i,o={}){
   const pend=o.pending;
-  return `<div class="icard ${pend?'pending':'rev r'+it.r}" data-i="${i}" style="--d:${(+i||0)*110}ms"><img class="px ico" src="${sprURL(itemSprite(it))}" width="42" height="42" alt=""><div><div class="tag">${pend?'Forging':RARITY[it.r]+' '+it.slot+(it.cursed?' · cursed':'')}</div><div class="nm">${pend?'· · ·':esc(it.name)}</div></div>${latBars(pend?[0,0,0,0,0,0]:it.z,1)}${modList(it)}</div>`;
+  return `<div class="icard ${pend?'pending':'rev r'+it.r}" data-i="${i}" style="--d:${(+i||0)*110}ms"><img class="px ico" src="${sprURL(itemSprite(it))}" width="42" height="42" alt=""><div><div class="tag">${pend?'Forging':RARITY[it.r]+' '+it.slot+(it.cursed?' · cursed':'')+(it.nerf?' · nerfed':'')}</div><div class="nm">${pend?'· · ·':esc(it.name)}</div></div>${latBars(pend?[0,0,0,0,0,0]:it.z,1)}${modList(it)}</div>`;
 }
 /* The reveal: bars jitter while the model samples, settle on the real vector, then the name decodes. */
 let rvTimers=[],rvItems=null;
@@ -1610,7 +1642,7 @@ function settle(c,it,sound){
   if(!c.classList.contains('pending'))return;
   c.querySelectorAll('.lat i').forEach((b,j)=>b.style.cssText=latStyle(j,it.z[j]));
   c.classList.remove('pending');c.classList.add('rev','r'+it.r,'flash');
-  c.querySelector('.tag').textContent=RARITY[it.r]+' '+it.slot+(it.cursed?' · cursed':'');
+  c.querySelector('.tag').textContent=RARITY[it.r]+' '+it.slot+(it.cursed?' · cursed':'')+(it.nerf?' · nerfed':'');
   const nm=c.querySelector('.nm');
   if(sound){sfx('r'+it.r);let n=0;nm.textContent='';const iv=setInterval(()=>{n+=2;nm.textContent=it.name.slice(0,n);if(n>=it.name.length)clearInterval(iv);},22);rvTimers.push(iv);}
   else nm.textContent=it.name;
@@ -1625,19 +1657,30 @@ function vLootBar(){
   const R=S.run,L=R.loot,i=clamp(L.sel||0,0,L.items.length-1),it=L.items[i],cur=R.p.gear[it.slot];
   return `<div class="lootbar r${it.r}">
     <div class="ltabs">${L.items.map((x,j)=>`<button class="ltab r${x.r} ${j===i?'on':''}" data-a="lsel" data-v="${j}" aria-pressed="${j===i}" aria-label="${esc(x.name)}"><img class="px" src="${sprURL(itemSprite(x))}" width="34" height="34" alt=""><span class="k">${j+1}</span></button>`).join('')}</div>
-    <div class="lmain"><div class="tag">${RARITY[it.r]} ${it.slot}${it.cursed?' · cursed':''}</div><div class="lnm">${esc(it.name)}</div><div>${latBars(it.z)}${latLabels(it.z)}</div></div>
+    <div class="lmain"><div class="tag">${RARITY[it.r]} ${it.slot}${it.cursed?' · cursed':''}${it.nerf?' · nerfed':''}</div><div class="lnm">${esc(it.name)}</div><div>${latBars(it.z)}${latLabels(it.z)}</div></div>
     <div class="lstats"><div class="tag">${cur?'Against '+esc(cur.name):'Fills your empty '+it.slot+' slot'}</div>${modList(it,cur)}</div>
     <div class="lact">${cmd('take',i,'Enter','','Equip',cur?'Old one goes to your backpack':'The rest becomes shards',false,'pri')}${cmd('stash',i,'','','Stash','Backpack '+R.bag.length+' / '+BAG,R.bag.length>=BAG)}${cmd('salvage','','','','Salvage all','+'+L.items.length*2+' shards, keep your gear')}${L.forged?cmd('fgo','','','','Forge again','3 of your '+R.shards+' shards',R.shards<3):''}</div></div>`;
 }
+const ASK=['modest','bold','greedy','reckless'];
+function freadHTML(P){
+  const bits=[P.wk?{great:'greatblade',polearm:'polearm',rapier:'rapier',dagger:'dagger',staff:'staff',mace:'mace',sickle:'sickle'}[P.wk]:P.slot,...P.dirs.map(i=>`<span style="color:${FDIR[i][4]}">${FDIR[i][2]}</span>`)];
+  if(P.rar)bits.push('at least '+RARITY[P.minR].toLowerCase());if(P.pw[0])bits.push('with '+P.pw[0].n);if(P.greed)bits.push('<span style="color:var(--bad)">wants it all</span>');
+  return `Reads as: ${bits.join(' · ')} <span class="ask a${P.lvl}">Ask: ${ASK[P.lvl]}</span>`;
+}
 function vForge(){
-  const R=S.run,F=R.forge,si=FDIR.findIndex(d=>d[0]===F.axis&&d[1]===F.sign),D=FDIR[si],cur=R.p.gear[F.slot];
-  return `<div class="fbar" style="--fc:${D[4]}">
-    <div class="ltabs">${SLOTS.map((sl,i)=>{const it=R.p.gear[sl]||fghost(sl,[0,0,0,0,0,0]);return `<button class="ltab r${R.p.gear[sl]?R.p.gear[sl].r:0} ${F.slot===sl?'on':''}" data-a="fslot" data-v="${sl}" aria-pressed="${F.slot===sl}" aria-label="Forge a ${sl}" title="${cap(sl)}"><img class="px" src="${sprURL(itemSprite(it))}" width="30" height="30" alt="" style="${R.p.gear[sl]?'':'opacity:.35'}"><span class="k">${i+1}</span></button>`;}).join('')}</div>
-    <div class="lmain"><div class="tag">At the forge</div><div class="lnm" style="color:var(--fc)">A ${F.slot} of ${D[2]}</div>
-      <div class="dim">Three pieces that lean toward ${D[3]}. Keep one. ${cur?'It would replace '+esc(cur.name)+'.':'Your '+F.slot+' slot is empty.'}</div>
-      <div class="frunes">${FDIR.map((d,i)=>`<button class="rune ${i===si?'on':''}" style="--c:${d[4]}" data-a="faxis" data-v="${d[0]},${d[1]}" aria-pressed="${i===si}">${d[2]}</button>`).join('')}</div></div>
+  const R=S.run,F=R.forge,P=fparse(),col=P.dirs.length?FDIR[P.dirs[0]][4]:'#e0aa45',cur=R.p.gear[P.slot];
+  return `<div class="fbar" style="--fc:${col}">
+    <div class="ltabs">${SLOTS.map((sl,i)=>{const it=R.p.gear[sl]||fghost(sl,[0,0,0,0,0,0]);return `<button class="ltab r${R.p.gear[sl]?R.p.gear[sl].r:0} ${P.slot===sl?'on':''}" data-a="fslot" data-v="${sl}" aria-pressed="${P.slot===sl}" aria-label="Forge a ${sl}" title="${cap(sl)}"><img class="px" src="${sprURL(itemSprite(it))}" width="30" height="30" alt="" style="${R.p.gear[sl]?'':'opacity:.35'}"></button>`;}).join('')}</div>
+    <div class="lmain"><label class="tag" for="fprompt">Describe what you want</label>
+      <input id="fprompt" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="a fast frost dagger, rare" value="${esc(F.text||'')}">
+      <div id="fread" class="dim">${freadHTML(P)}</div>
+      <div class="frunes">${FDIR.map((d,i)=>`<button class="rune ${P.dirs.includes(i)?'on':''}" style="--c:${d[4]}" data-a="faxis" data-v="${d[0]},${d[1]}" aria-pressed="${P.dirs.includes(i)}">${d[2]}</button>`).join('')}</div>
+      <div class="small dim">The more you ask for, the stronger it comes out. Ask for too much and all three come out nerfed. ${cur?'Replaces '+esc(cur.name)+'.':''}</div></div>
     <div class="lact">${cmd('fgo','','Enter','','Strike the anvil','Forge three, keep one',false,'pri')}${cmd('sheet','','I','','Inventory','Gear and backpack')}</div></div>`;
 }
+document.addEventListener('input',ev=>{if(ev.target.id!=='fprompt'||!S.run)return;S.run.forge.text=ev.target.value.replace(/["<>&]/g,'');const P=fparse();$('fread').innerHTML=freadHTML(P);document.querySelectorAll('.frunes .rune').forEach((b,i)=>b.classList.toggle('on',P.dirs.includes(i)));document.querySelectorAll('.fbar .ltab').forEach((b,i)=>b.classList.toggle('on',SLOTS[i]===P.slot));});
+document.addEventListener('keydown',ev=>{if(ev.target.id==='fprompt'&&ev.key==='Enter'&&!busy){ev.preventDefault();ev.target.blur();act('fgo');}});
+function titleHit(ev){const r=$('stage').getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W,y=(ev.clientY-r.top)/r.height*H;if(y<FY-70||y>FY+16)return null;for(const [c,cx_] of [['blade',96],['hexer',160],['warden',224]])if(Math.abs(x-cx_)<28)return c;return null;}
 let invSel=null,dragSrc=null,invTab='gear';
 function invItem(ref){if(!ref||!S.run)return null;const [w,k]=ref.split(':');return (w==='slot'?S.run.p.gear[k]:S.run.bag[+k])||null;}
 function vInv(){
@@ -1647,7 +1690,7 @@ function vInv(){
   const sl=s=>cell('slot:'+s,p.gear[s],cap(s),'slot:'+s);
   let bag='';for(let i=0;i<BAG;i++)bag+=cell('bag:'+i,R.bag[i],'','bag');
   const it=invItem(invSel),inBag=!!invSel&&invSel.startsWith('bag'),cur=it&&inBag?p.gear[it.slot]:null;
-  const detail=it?`<div class="idetail r${it.r}"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><div class="tag">${RARITY[it.r]} ${it.slot}${it.cursed?' · cursed':''}${inBag?'':' · equipped'}</div><div class="lnm">${esc(it.name)}</div></div>${latBars(it.z,1)}</div>
+  const detail=it?`<div class="idetail r${it.r}"><div class="row between" style="flex-wrap:nowrap;align-items:flex-start"><div><div class="tag">${RARITY[it.r]} ${it.slot}${it.cursed?' · cursed':''}${it.nerf?' · nerfed':''}${inBag?'':' · equipped'}</div><div class="lnm">${esc(it.name)}</div></div>${latBars(it.z,1)}</div>
       ${cur?`<div class="tag">Against ${esc(cur.name)}</div>`:''}${modList(it,cur)}
       <div class="cmds two" style="margin-top:auto">${inBag?cmd('iuse',invSel,'','','Equip',cur?'Swaps into your backpack':'Into your empty '+it.slot+' slot',lock,'pri'):cmd('iuse',invSel,'','','Unequip',R.bag.length>=BAG?'Backpack is full':'Move to your backpack',lock||R.bag.length>=BAG)}${S.screen==='shop'?cmd('sell',invSel,'','','Sell','+'+sellv(it)+' coins'):cmd('isalv',invSel,'','','Salvage','+'+(1+it.r)+' shards, gone for good',lock)}</div></div>`
     :`<div class="idetail"><p class="dim">${lock?'Gear is locked while you are in a fight.':'Select an item to inspect it. Drag between the backpack and a slot, or select an item and click it again to equip or unequip.'}</p></div>`;
@@ -1685,7 +1728,7 @@ function vShop(){
   const R=S.run,sh=R.shop,full=R.bag.length>=BAG;
   return `<div class="row between"><h2>The shop</h2><span class="big" style="font-size:30px">${R.coins} coins</span></div>
   <p class="dim">Gear you buy goes into your backpack (${R.bag.length} / ${BAG}). Open your inventory here to sell what you do not need.</p>
-  <div class="loot">${sh.items.map((x,i)=>{const it=x.it,cur=R.p.gear[it.slot];return `<div class="srow r${it.r}${x.sold?' sold':''}"><img class="px" src="${sprURL(itemSprite(it))}" width="42" height="42" alt=""><div style="min-width:0"><div class="tag">${RARITY[it.r]} ${it.slot}${it.cursed?' · cursed':''}${cur?' · against '+esc(cur.name):''}</div><div class="nm">${esc(it.name)}</div>${modList(it,cur)}</div>${cmd('sbuy',i,'','',x.sold?'Sold':'Buy',x.sold?'In your backpack':full?'Backpack is full':x.price+' coins',x.sold||full||R.coins<x.price,x.sold?'':'pri')}</div>`;}).join('')}</div>
+  <div class="loot">${sh.items.map((x,i)=>{const it=x.it,cur=R.p.gear[it.slot];return `<div class="srow r${it.r}${x.sold?' sold':''}"><img class="px" src="${sprURL(itemSprite(it))}" width="42" height="42" alt=""><div style="min-width:0"><div class="tag">${RARITY[it.r]} ${it.slot}${it.cursed?' · cursed':''}${it.nerf?' · nerfed':''}${cur?' · against '+esc(cur.name):''}</div><div class="nm">${esc(it.name)}</div>${modList(it,cur)}</div>${cmd('sbuy',i,'','',x.sold?'Sold':'Buy',x.sold?'In your backpack':full?'Backpack is full':x.price+' coins',x.sold||full||R.coins<x.price,x.sold?'':'pri')}</div>`;}).join('')}</div>
   <div><div class="tag" style="margin-bottom:6px">Augments, permanent for this run</div><div class="cmds two">${sh.augs.map((a,i)=>cmd('saug',i,'','',AUGS[a.k][0],AUGS[a.k][1]+'. '+(a.sold?'Bought':a.price+' coins'),a.sold||R.coins<a.price)).join('')||'<p class="dim small">You own every augment.</p>'}</div></div>
   <div class="cmds three">${cmd('spot','','',ICON.flask,'Potion',sh.pot+' coins. You have '+R.p.potions,R.coins<sh.pot)}${cmd('sheet','','I','','Inventory','Sell gear, change loadout')}${cmd('leave','','','','Leave','Back on the road',false,'pri')}</div>`;
 }
@@ -1703,7 +1746,7 @@ function vCamp(){
 }
 function vEnd(win){
   const R=S.run;
-  return `<h2 style="font-size:52px;color:${win?'var(--brass)':'var(--bad)'}">${win?'The road is cleared':'You fell at stop '+R.floor}</h2>
+  return `<h2 style="font-size:52px;color:${win?'var(--brass)':'var(--bad)'}">${win?'The AI is dead':'You fell at stop '+R.floor}</h2>
   <p class="lead">${R.kills} kills, ${R.bosses} boss${R.bosses===1?'':'es'}, level ${R.p.level} ${CLASSES[R.cls].name}.</p>
   <div><div class="tag">Embers carried out</div><div class="big" id="emb" data-n="${R.earned}">0</div></div>
   <div class="row">${cmd('title','','','','Back to camp','Spend embers, go again',false,'pri')}</div>`;
@@ -1735,7 +1778,7 @@ const volLabel=()=>meta.vol<.8?'Tame':meta.vol<1.25?'Steady':meta.vol<1.6?'Wild'
 
 /* ---------- input ---------- */
 const UI={
-  pick(c){S.pick=c;sfx('click');}, sheet(){if(S.run){ovMode='sheet';invTab='gear';sfx('click');}}, tree(){if(S.run){ovMode='sheet';invTab='tree';sfx('click');}}, tab(t){invTab=t;sfx('click');}, closeSheet(){ovMode=null;sfx('click');}, closeOv(){ovMode=null;sfx('click');},
+  pick(c){S.pick=c;sfx('click');scene.pickT=T;const xx={blade:96,hexer:160,warden:224}[c];rings.push(ring(xx,FY-20,6,42,380,'#e0aa45'));burst(xx,FY+8,10,DUST,1.4,{vy:-.5});}, sheet(){if(S.run){ovMode='sheet';invTab='gear';sfx('click');}}, tree(){if(S.run){ovMode='sheet';invTab='tree';sfx('click');}}, tab(t){invTab=t;sfx('click');}, closeSheet(){ovMode=null;sfx('click');}, closeOv(){ovMode=null;sfx('click');},
   model(){ovMode='model';S.sampSeen=0;UI.roll3();}, camp(){ovMode='camp';sfx('click');},
   roll3(){S.samples=[1,2,3].map(()=>forgeItem(1+Math.floor(rnd()*12)));}, sample(){UI.roll3();S.sampSeen=0;},
   buy(k){const c=(meta.up[k]+1)*10;if(meta.embers<c||meta.up[k]>=UPGRADES[k][2])return;meta.embers-=c;meta.up[k]++;saveMeta();sfx('level');},
@@ -1756,7 +1799,7 @@ const UI={
   spot(){const R=S.run,sh=R&&R.shop;if(!sh||R.coins<sh.pot)return;R.coins-=sh.pot;R.p.potions++;sh.pot=Math.round(sh.pot*1.5);sfx('heal');},
   sell(ref){const R=S.run;if(!R||S.screen!=='shop')return;const it=invItem(ref);if(!it)return;const [w,k]=ref.split(':');if(w==='bag')R.bag.splice(+k,1);else R.p.gear[k]=null;R.coins+=sellv(it);invSel=null;sfx('xp');fixVitals();actors.p.spr=heroLook();},
   lsel(v,quiet){const i=+v;if(!S.run||!S.run.loot)return;S.run.loot.sel=i;if(scene.loot)scene.loot.sel=i;if(!quiet)sfx('click');},
-  fslot(s){S.run.forge.slot=s;sfx('click');}, faxis(v){const [a,s]=v.split(',');S.run.forge.axis=+a;S.run.forge.sign=+s;sfx('click');},
+  fslot(s){S.run.forge.slot=s;sfx('click');}, faxis(v){const [a,sg]=v.split(','),i=FDIR.findIndex(d=>d[0]===+a&&d[1]===+sg),F=S.run.forge,w=(F.text||'').split(/\s+/).filter(Boolean);F.text=(fparse().dirs.includes(i)?w.filter(x=>!PW_AX[i].includes(x.toLowerCase().replace(/[^a-z]/g,''))):w.concat(FDIR[i][2].toLowerCase())).join(' ').slice(0,80);sfx('click');},
   fast(){meta.fast=!meta.fast;saveMeta();}, sound(){meta.sound=!meta.sound;saveMeta();if(meta.sound)sfx('click');}, music(){meta.music=meta.music===false;saveMeta();}
 };
 async function act(name,v){
@@ -1797,6 +1840,7 @@ document.addEventListener('click',ev=>{
   if(b&&!b.disabled){act(b.dataset.a,b.dataset.v);return;}
   if(rvItems&&ev.target.closest('#ov')){skipReveal();return;}
   if(ev.target.closest('#stage')&&S.screen==='doors'&&!busy&&!ovMode){const i=mapHit(ev);if(i>=0)act('door',i);}
+  if(ev.target.closest('#stage')&&S.screen==='title'&&!busy&&!ovMode){const c=titleHit(ev);if(c){if(c===S.pick)act('start');else act('pick',c);}}
   if(ev.target.closest('#stage')&&S.screen==='forge'&&!busy&&!ovMode){const i=forgeHit(ev);if(i===8)act('fgo');else if(i>=0)act('faxis',FDIR[i][0]+','+FDIR[i][1]);}
   if(ev.target.closest('#stage')&&S.screen==='loot'&&scene.loot&&!busy&&!ovMode){const r=$('stage').getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W;const i=scene.loot.items.findIndex(v=>Math.abs(v.x-x)<26);if(i>=0){if(scene.loot.sel===i)act('take',i);else act('lsel',i);}}
 });
@@ -1807,6 +1851,7 @@ $('stage').addEventListener('mousemove',ev=>{
   const r=st.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W;
   if(S.screen==='doors'){const hh=mapHit(ev);if(hh>=0)hoverDoor=hh;st.style.cursor=hh>=0?'pointer':'';}
   else if(S.screen==='loot'&&scene.loot){const i=scene.loot.items.findIndex(v=>Math.abs(v.x-x)<26);st.style.cursor=i>=0?'pointer':'';if(i>=0&&i!==scene.loot.sel){UI.lsel(i,1);renderBar();}}
+  else if(S.screen==='title'){scene.th=ovMode?null:titleHit(ev);st.style.cursor=scene.th?'pointer':'';}
   else if(S.screen==='forge'){scene.fh=forgeHit(ev);st.style.cursor=scene.fh>=0?'pointer':'';}
   else st.style.cursor='';
 });
@@ -1825,18 +1870,19 @@ document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&ovMode){act(ovMode==='sheet'?'closeSheet':'closeOv');return;}
   if(S.run&&S.run.pick&&S.screen==='doors'&&!ovMode&&!busy){const i=+ev.key-1;if(i>=0&&i<S.run.pick.length)act('cpick',i);return;}
   if(ovMode||busy)return;
+  if(S.screen==='title'){const cs=Object.keys(CLASSES),i=cs.indexOf(S.pick);if(ev.key==='ArrowRight')act('pick',cs[(i+1)%cs.length]);else if(ev.key==='ArrowLeft')act('pick',cs[(i+cs.length-1)%cs.length]);else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON')act('start');return;}
   if(S.screen==='combat'){const n=skillsOf().length,k=+ev.key;if(k===1)act('strike');else if(k>=2&&k<=n+1)act('skill',k-2);else if(k===n+2)act('guard');else if(k===n+3)act('potion');}
   else if(S.screen==='doors'){const i=+ev.key-1,n=S.run.doors.length;if(i>=0&&i<n)act('door',i);else if(ev.key==='ArrowRight'||ev.key==='ArrowDown'){ev.preventDefault();hoverDoor=(hoverDoor+1)%n;}else if(ev.key==='ArrowLeft'||ev.key==='ArrowUp'){ev.preventDefault();hoverDoor=(hoverDoor+n-1)%n;}else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON'){ev.preventDefault();act('door',clamp(hoverDoor,0,n-1));}}
-  else if(S.screen==='forge'){const F=S.run.forge,i=+ev.key-1,si=FDIR.findIndex(d=>d[0]===F.axis&&d[1]===F.sign);if(i>=0&&i<SLOTS.length)act('fslot',SLOTS[i]);else if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'){ev.preventDefault();const d=FDIR[(si+(ev.key==='ArrowRight'?1:7))%8];act('faxis',d[0]+','+d[1]);}else if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON'){ev.preventDefault();act('fgo');}}
+  else if(S.screen==='forge'){if(ev.key==='Enter'&&ev.target.tagName!=='BUTTON'){ev.preventDefault();act('fgo');}else if(ev.key.length===1&&/[a-z]/i.test(ev.key)&&ev.key.toLowerCase()!=='i'&&ev.key.toLowerCase()!=='k'&&$('fprompt'))$('fprompt').focus();}
   else if(S.screen==='loot'&&scene.loot){const i=+ev.key-1;if(i>=0&&i<S.run.loot.items.length)act('lsel',i);else if(ev.key==='Enter'){ev.preventDefault();act('take',clamp(S.run.loot.sel||0,0,S.run.loot.items.length-1));}}
 });
 /* the title screen keeps sampling the model in the corner */
-function titleRoll(){
+function titleRoll(){return;
   if(!S||S.screen!=='title'||ovMode||document.hidden||busy)return;
   const el=$('roll'),it=forgeItem(1+Math.floor(rnd()*14));
   el.style.opacity=0;setTimeout(()=>{el.className='r'+it.r;el.innerHTML=`<span class="dim">Waiting below</span><img class="px" src="${sprURL(itemSprite(it))}" width="30" height="30" alt=""><b>${esc(it.name)}</b>`;el.style.opacity=1;},400);
 }
-setInterval(titleRoll,3200);
+
 
 /* ---------- boot (state survives a page update through claude.hot) ---------- */
 function boot(saved){
