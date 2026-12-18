@@ -1,0 +1,10 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+**/tfplan
+*.tfplan
+crash.log
+
+# Local tooling
+.claude/
