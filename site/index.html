@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rogue AI</title>
 <meta name="claude:search" content="Rogue AI is a turn-based roguelite RPG played in the browser. You pick a class, travel an endless road, killing each new version of the AI with gear it generates, and fight animated side-view battles on a pixel-art stage with enemies that visibly wind up their heavy blows, damage numbers and sound. Every weapon, piece of armor and monster is generated fresh each run: weapon types attack differently and are drawn differently, and rarer gear rolls its own powers. Dark dungeon look in ink and brass. Dungeon crawler, loot game, buildable RPG.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -339,6 +339,42 @@ body.busy #hot{pointer-events:none;filter:saturate(.3) brightness(.6)}
 #tml div{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:30cqw;display:flex;flex-direction:column;align-items:center;gap:.2cqw;text-align:center;text-shadow:0 1px 2px #000,0 0 6px #000;opacity:.78;transition:opacity .12s;animation:rise .35s both}
 #tml div.on{opacity:1}
 #tml b{font:700 max(13px,2.2cqw)/1.05 var(--display);color:var(--c)} #tml i{font:500 max(9px,1.3cqw)/1.2 var(--body);font-style:normal;color:var(--bone)}
+/* ---- phones ---- */
+#game{box-sizing:border-box} #stage,#hot,.tgl,.cmd,.road{touch-action:manipulation} #stage,#hot{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+/* portrait: the stage runs edge to edge; the log and the hotbar sit under it as thumb-sized buttons */
+@media (max-width:700px) and (orientation:portrait){
+  #game{padding:max(6px,env(safe-area-inset-top)) 0 calc(20px + env(safe-area-inset-bottom));gap:6px}
+  #top,#bar,#game>#ticker,#game>#hot{margin-inline:10px}
+  #top{flex-wrap:wrap;gap:6px} #top .wm{font-size:20px;margin-right:auto} .tgl{padding:5px 9px;font-size:12px} #top:has(#bInv:not([hidden])) .wm{display:none} #top:has(#bInv:not([hidden])){justify-content:space-between} #track{order:9;flex:none;width:100%}
+  #stage{width:100%;border-inline:0;outline:0;border-radius:0;box-shadow:none}
+  .plate{width:46%} #logo p{display:none}
+  #game>#ticker{position:static;width:auto;font-size:12px;min-height:0;text-shadow:none}
+  #game>#hot{position:static;transform:none;display:flex;justify-content:center;gap:8px}
+  #game>#hot:empty{display:none}
+  #game>#hot .hs{flex:1 1 0;width:auto;max-width:76px;gap:4px}
+  #game>#hot .ic{width:100%;height:auto;min-height:0;aspect-ratio:1;border-width:2px;box-shadow:inset 0 0 0 2px #0e0a15,0 3px 0 #000}
+  #game>#hot .ic img{width:76%;height:auto} #game>#hot .ic i{right:5px;top:2px;font-size:11px}
+  #game>#hot .k{display:none} #game>#hot .nm{font-size:10px;white-space:normal;text-align:center;line-height:1.1}
+  #game>#hot .bd{right:5px;top:4px;font-size:12px}
+  #game>#hot .tip{max-width:72vw;font-size:12px;padding:6px 10px;border-bottom-width:2px} #game>#hot .tip b{font-size:16px}
+  #game>#hot .hs:first-child .tip{left:0;transform:none} #game>#hot .hs:last-child .tip{left:auto;right:0;transform:none}
+  #game>#hot .hs:hover:not(:disabled) .ic{transform:none}
+  #bar{min-height:0} .roads{gap:6px 22px} .road{padding-block:6px}
+}
+/* landscape: the stage fills the height; controls and text run down a column beside it */
+@media (orientation:landscape) and (max-height:520px){
+  html,body{overflow:hidden}
+  #game{max-width:none;height:100vh;height:100dvh;padding:5px max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left));display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px 12px}
+  #stage{grid-area:1/1/3/2;width:min(calc(100vw - 250px),calc((100vh - 14px)*16/9));width:min(calc(100vw - 250px),calc((100dvh - 14px)*16/9));align-self:center;box-shadow:none}
+  #top{grid-area:1/2;flex-wrap:wrap;gap:4px} #top .wm{display:none} .tgl{padding:3px 8px;font-size:11px} #track{order:9;flex:none;width:100%;justify-content:flex-start;gap:3px}
+  #bar{grid-area:2/2;min-height:0;overflow-y:auto;font-size:14px;gap:6px}
+  .fbar,.lootbar{grid-template-columns:minmax(0,1fr);gap:8px} .cmds,.cmds.go,.cmds.three{grid-template-columns:minmax(0,1fr)} .ltabs{flex-direction:row}
+  .cmd{padding:7px 10px} .cmd b{font-size:16px} #fprompt{font-size:17px} .roads{gap:4px 16px} .road{padding-block:5px}
+  .hs,.hs .ic{width:8.6cqw} .hs .ic{height:8.6cqw;min-height:8.6cqw} .hs .ic img{width:6.8cqw;height:6.8cqw} .hs .bd{top:6.4cqw}
+  .lact{order:-1;gap:0} .lact .cmd small{display:none} .lact .cmd{padding:6px 10px} .lnm{font-size:19px!important;line-height:1.05}
+  .plate{width:30%} #logo p{display:none}
+  #ov{padding:8px} .modal{padding:14px;gap:10px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -2201,6 +2237,11 @@ function boot(saved){
   requestAnimationFrame(frame);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+
+/* On a portrait phone the log and hotbar leave the stage and sit under it. */
+{const mq=matchMedia('(max-width:700px) and (orientation:portrait)'),g=document.getElementById('game'),st=document.getElementById('stage'),bar=document.getElementById('bar'),tk=document.getElementById('ticker'),hot=document.getElementById('hot');
+  const dock=()=>{if(mq.matches){g.insertBefore(tk,bar);g.insertBefore(hot,bar);}else{st.appendChild(tk);st.appendChild(hot);}};
+  mq.addEventListener('change',dock);dock();}
 </script>
 </body>
 </html>
