@@ -1,10 +1,10 @@
-# Infrastructure: https://rogueai.ygrz.me
+# Infrastructure: https://slopslayer.ygrz.me
 
 Same layout as the christening and shower sites. Terraform in `main.tf` creates all of this in **us-east-1**:
 
 - A **private S3 bucket**, `ygrz-rogueai-site-<account-id>`. Only CloudFront can read it, through Origin Access Control.
 - A **CloudFront** distribution with HTTPS, HTTP/2 and HTTP/3, compression, security headers, and PriceClass_100.
-- An **ACM certificate** for `rogueai.ygrz.me`, validated through DNS.
+- An **ACM certificate** for `slopslayer.ygrz.me`, validated through DNS.
 - **Route 53** A and AAAA alias records in the existing `ygrz.me` zone.
 - Every file in `../site`, uploaded as an S3 object.
 

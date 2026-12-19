@@ -15,6 +15,6 @@ Everything is in `index.html`; there is no build step. Open the file, or serve t
 
 ## Layout and deploy
 - `site/` is the game, one self-contained `index.html`.
-- `infra/` is the Terraform for https://rogueai.ygrz.me (private S3 bucket, CloudFront, ACM, Route 53), the same layout as the christening and shower sites.
+- `infra/` is the Terraform for https://slopslayer.ygrz.me (private S3 bucket, CloudFront, ACM, Route 53), the same layout as the christening and shower sites.
 - `bootstrap/` is the one-time, admin-only stack for the GitHub Actions deploy role.
 - First deploy: `scripts/first-deploy.sh` with admin AWS credentials. After that, pushes to `main` deploy themselves.

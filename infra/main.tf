@@ -30,7 +30,7 @@ provider "aws" {
 variable "domain_name" {
   description = "Hostname the site is served on."
   type        = string
-  default     = "rogueai.ygrz.me"
+  default     = "slopslayer.ygrz.me"
 }
 
 variable "zone_name" {
