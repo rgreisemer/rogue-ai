@@ -2109,31 +2109,32 @@ function vLvlBar(){const R=S.run,p=R.p;return `<h2>Level ${p.level}</h2><div cla
 /* gear: the hero on a plinth with worn items around them, the backpack on shelves */
 const GSL=['helm','armor','boots','weapon','charm'];
 function gPos(ref){const [w,k]=ref.split(':');
-  if(w==='slot'){const hy=Math.round(PH*(PT?.37:.64))-PDY,hx=PT?160:84,o={helm:[-44,-56],armor:[-50,-32],boots:[-44,-8],weapon:[46,-46],charm:[46,-18]}[k],m=PT?1.9:1.2;return [hx+o[0]*m,hy+o[1]];}
-  const i=+k,c=i%4,r=i>>2;return PT?[52+c*72,Math.round(PH*(.5+r*.095))-PDY]:[176+c*34,Math.round(PH*(.29+r*.15))-PDY];}
+  if(w==='slot'){const hy=Math.round(PH*(PT?.37:.64))-PDY,hx=PT?160:100,o={helm:[-58,-62],armor:[-58,-34],boots:[-58,-6],weapon:[60,-48],charm:[60,-20]}[k],m=PT?1.6:1;return [hx+o[0]*m,hy+o[1]];}
+  const i=+k,c=i%4,r=i>>2;return PT?[52+c*72,Math.round(PH*(.5+r*.095))-PDY]:[196+c*30,Math.round(PH*(.29+r*.15))-PDY];}
 const gRefs=()=>[...GSL.map(s=>'slot:'+s),...Array.from({length:BAG},(_,i)=>'bag:'+i)];
 function gHit(ev){return inSide(()=>{const [x,y]=sideXY(ev);const k=PT?1/PK:1;return gRefs().find(r=>{const q=gPos(r);return Math.abs(x-q[0])<15*k&&Math.abs(y-q[1])<14;})||null;});}
 function drawGear(){
-  const R=S.run,p=R.p,hy=Math.round(PH*(PT?.37:.64))-PDY,hx=PT?160:84,rows=Math.ceil(BAG/4);
+  const R=S.run,p=R.p,hy=Math.round(PH*(PT?.37:.64))-PDY,hx=PT?160:100,rows=Math.ceil(BAG/4);
   if(invSel&&!invItem(invSel))invSel=null;
-  cx.fillStyle='rgba(8,5,14,.78)';cx.fillRect(0,0,W,H);
+  cx.fillStyle='rgba(10,7,16,.94)';cx.fillRect(0,0,W,H);glow(hx,hy-28,70,'#3a2f55',.5);
   rig(hx,hy,()=>{cx.fillStyle='#3b3648';cx.fillRect(hx-20,hy+1,40,6);cx.fillStyle='#565066';cx.fillRect(hx-23,hy-1,46,3);cx.fillStyle='#7a7390';cx.fillRect(hx-23,hy-1,46,1);});
   glow(hx,hy-24,40,'#e0aa45',.25);
   drawActor({x:hx,y:hy,dx:0,dy:0,flash:0,alpha:1,sc:PT?3:4,spr:heroLook(),vis:true,ph:0},1);
-  for(let r=0;r<rows;r++)drawShelf(gPos('bag:'+r*4)[0]-16,gPos('bag:'+(r*4+3))[0]+16,gPos('bag:'+r*4)[1]+14);
+  for(let r=0;r<rows;r++)drawShelf(gPos('bag:'+r*4)[0]-17,gPos('bag:'+(r*4+3))[0]+17,gPos('bag:'+r*4)[1]+13);
   for(const ref of gRefs()){const it=invItem(ref),[x,y0]=gPos(ref),on=invSel===ref,slot=ref[0]==='s';
     rig(x,y0,()=>{
-      if(slot){cx.fillStyle='#565066';cx.fillRect(x-12,y0+13,24,2);cx.fillStyle='#3b3648';cx.fillRect(x-9,y0+15,18,2);}
-      if(!it){cx.globalAlpha=slot?.5:.22;cx.fillStyle='#8f86a3';cx.fillRect(x-9,y0-9,18,1);cx.fillRect(x-9,y0+8,18,1);cx.fillRect(x-9,y0-9,1,18);cx.fillRect(x+8,y0-9,1,18);cx.globalAlpha=1;return;}
-      const sp=itemSprite(it),k=Math.max(1,Math.round((on?26:20)/sp.c.width)),d=sp.c.width*k,y=y0+(on&&!RM?Math.sin(T/260)*1.5-1:0),col=RCOL[it.r];
-      glow(x,y,(on?20:13)+it.r*2,col,on?.7:.3);cx.drawImage(sp.c,Math.round(x-d/2),Math.round(y-d/2),d,d);
+      const bc=it?RCOL[it.r]:slot?'#6a6280':'#3a3448';cx.fillStyle=slot?'#1c1826':'#15121c';cx.fillRect(x-11,y0-10,22,22);cx.fillStyle=slot?'#262033':'#1b1724';cx.fillRect(x-11,y0-10,22,3);
+      cx.globalAlpha=it?(on?1:.75):1;cx.fillStyle=bc;cx.fillRect(x-12,y0-11,24,1);cx.fillRect(x-12,y0+12,24,1);cx.fillRect(x-12,y0-11,1,24);cx.fillRect(x+11,y0-11,1,24);cx.globalAlpha=1;
+      if(!it)return;
+      const sp=itemSprite(it),k=Math.max(1,Math.round(18/sp.c.width)),d=sp.c.width*k,y=y0+1,col=RCOL[it.r];
+      if(on)glow(x,y,20,col,.6);cx.drawImage(sp.c,Math.round(x-d/2),Math.round(y-d/2),d,d);
       if(on)selRing(x,y,17,col);
       if(!RM&&it.r>=2&&Math.random()<.04)parts.push({x:x-6+Math.random()*12,y:y+4,vx:0,vy:-.4,g:0,life:0,max:600,c:col,s:1});});}
   const sel=invItem(invSel),key='g'+invSel+'|'+p.level+'|'+R.bag.length+'|'+GSL.map(s=>p.gear[s]?1:0).join('')+PT+PW;let l=$('gtl');
   if(!l||l.dataset.k!==key){if(l)l.remove();l=document.createElement('div');l.id='gtl';l.className='tml';l.dataset.k=key;const b0=gPos('bag:0'),b3=gPos('bag:3');
     l.innerHTML=`<h4>${CLASSES[R.cls].name} · level ${p.level}</h4>`
-      +GSL.filter(s=>!p.gear[s]).map(s=>{const q=gPos('slot:'+s);return `<div style="left:${q[0]*LXA+LXB}%;top:${(q[1]+5)*LYA+LYB}%;opacity:.7"><i style="letter-spacing:.1em;text-transform:uppercase;font-size:max(8px,1cqw)">${s}</i></div>`;}).join('')
-      +`<div style="left:${(b0[0]+b3[0])/2*LXA+LXB}%;top:${(b0[1]-16)*LYA+LYB}%;opacity:.85"><i style="letter-spacing:.14em;text-transform:uppercase;color:var(--brass)">Backpack ${R.bag.length} / ${BAG}</i></div>`;
+      +GSL.filter(s=>!p.gear[s]).map(s=>{const q=gPos('slot:'+s);return `<div style="left:${q[0]*LXA+LXB}%;top:${(q[1]+4)*LYA+LYB}%;opacity:.55"><i style="letter-spacing:.06em;text-transform:uppercase;font-size:max(7px,.85cqw)">${s}</i></div>`;}).join('')
+      +`<div style="left:${(b0[0]+b3[0])/2*LXA+LXB}%;top:${(b0[1]-15)*LYA+LYB}%;opacity:.85"><i style="letter-spacing:.14em;text-transform:uppercase;color:var(--brass)">Backpack ${R.bag.length} / ${BAG}</i></div>`;
     $('floats').appendChild(l);}
   l.style.opacity=busy?0:1;
 }
