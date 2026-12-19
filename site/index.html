@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rogue AI</title>
-<meta name="claude:search" content="Rogue AI is a turn-based roguelite RPG played in the browser. You pick a class, travel an endless road, killing each new version of the AI with gear it generates, and fight animated side-view battles on a pixel-art stage with enemies that visibly wind up their heavy blows, damage numbers and sound. Every weapon, piece of armor and monster is generated fresh each run: weapon types attack differently and are drawn differently, and rarer gear rolls its own powers. Dark dungeon look in ink and brass. Dungeon crawler, loot game, buildable RPG.">
+<title>Slopslayer 9000: Revenge of the Autocomplete</title>
+<meta name="claude:search" content="Slopslayer 9000: Revenge of the Autocomplete is a turn-based roguelite RPG played in the browser. You pick a class, travel an endless road, killing each new version of the AI with gear it generates, and fight animated side-view battles on a pixel-art stage with enemies that visibly wind up their heavy blows, damage numbers and sound. Every weapon, piece of armor and monster is generated fresh each run: weapon types attack differently and are drawn differently, and rarer gear rolls its own powers. Dark dungeon look in ink and brass. Dungeon crawler, loot game, buildable RPG.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -87,7 +87,9 @@ body.busy #intent{opacity:0}
 #ticker .g{color:var(--good)} #ticker .b{color:var(--bad)} #ticker .m{color:var(--brass)}
 #logo{position:absolute;left:0;right:0;top:4%;text-align:center;pointer-events:none}
 #logo h1{font-size:11cqw;line-height:.85;color:var(--brass);text-shadow:0 .5cqw 0 #000,0 0 6cqw #e0aa4555;animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
-#logo p{font-size:max(12px,1.9cqw);color:var(--bone);text-shadow:0 1px 3px #000;animation:rise .9s .15s both;max-width:70cqw;margin:.8cqw auto 0}
+#logo h1{font-size:8.6cqw} #logo h1 span{color:#ff5a4a;font-style:italic;display:inline-block;transform:rotate(-4deg)}
+#logo h2{margin:.6cqw 0 0;font:700 max(13px,2.7cqw)/1 var(--display);letter-spacing:.22em;text-transform:uppercase;color:#fff3b0;text-shadow:0 2px 0 #000,0 0 8px #000,0 0 3px #000;animation:rise .9s .1s both}
+#logo p{display:none;font-size:max(12px,1.9cqw);color:var(--bone);text-shadow:0 1px 3px #000;animation:rise .9s .15s both;max-width:70cqw;margin:.8cqw auto 0}
 #roll{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:center;align-items:center;gap:10px;font-size:max(12px,1.7cqw);text-shadow:0 1px 3px #000;transition:opacity .4s;pointer-events:none}
 #roll b{font:700 max(15px,2.5cqw) var(--display);color:var(--rc)}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
@@ -356,7 +358,7 @@ body.pp #stage{width:100vw;height:100vh;height:100dvh;aspect-ratio:auto}
 body.pp #top{top:calc(4px + env(safe-area-inset-top))}
 body.pp .plate{width:47%;top:calc(4px + env(safe-area-inset-top));font-size:11px} body.pp .plate .nm{font-size:15px}
 body.pp #pp{top:calc(44px + env(safe-area-inset-top));left:2%} body.pp #ep{top:calc(44px + env(safe-area-inset-top));right:2%}
-body.pp #logo{top:7%} body.pp #logo h1{font-size:19cqw} body.pp #logo p{display:none}
+body.pp #logo{top:7%} body.pp #logo h1{font-size:15cqw;line-height:.95} body.pp #logo h1 span{display:block;font-size:22cqw} body.pp #logo h2{font-size:15px;letter-spacing:.14em;margin-top:8px} body.pp #logo p{display:none}
 body.pp #hot{bottom:calc(10px + env(safe-area-inset-bottom));gap:2cqw}
 body.pp .hs,body.pp .hs .ic{width:16.5cqw} body.pp .hs .ic{height:16.5cqw;min-height:16.5cqw;border-width:2px} body.pp .hs .ic img{width:13cqw;height:13cqw}
 body.pp .hs .nm{font-size:10px;max-width:17cqw;overflow:hidden;text-overflow:ellipsis} body.pp .hs .k{display:none} body.pp .hs .bd{top:1cqw;right:1.4cqw;font-size:12px} body.pp .hs .ic i{font-size:11px;right:1.2cqw}
@@ -407,14 +409,14 @@ body.pl #ov{padding:8px} body.pl .modal{padding:14px;gap:10px}
 </head>
 <body>
 <div id="game">
-  <div id="top"><span class="wm">Rogue AI</span><div id="track"></div>
+  <div id="top"><span class="wm">Slopslayer 9000</span><div id="track"></div>
     <button class="tgl on" id="bInv" data-a="sheet" hidden>Inventory</button>
     <button class="tgl" id="bFast" data-a="fast" aria-pressed="false">Fast</button>
     <button class="tgl" id="bMus" data-a="music" aria-pressed="true">Music</button>
     <button class="tgl" id="bSnd" data-a="sound" aria-pressed="true">Sound</button></div>
   <div id="stage">
     <canvas id="cv" width="320" height="180"></canvas>
-    <div id="logo"><h1>Rogue AI</h1><p>Kill the AI with the gear it generates. It comes back stronger. See how far you get.</p></div>
+    <div id="logo"><h1>Slopslayer <span>9000</span></h1><h2>Revenge of the Autocomplete</h2><p>Kill the AI with the gear it generates. It comes back stronger. See how far you get.</p></div>
     <div id="roll" style="display:none"></div>
     <button class="plate" id="pp" data-a="sheet" aria-label="Open hero sheet"></button>
     <div class="plate" id="ep"></div>

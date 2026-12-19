@@ -1,4 +1,4 @@
-# Rogue AI
+# Slopslayer 9000: Revenge of the Autocomplete
 
 A turn-based roguelite RPG that runs in the browser. Pick a class, travel an endless generated road and kill each new version of the AI using the gear it generates for you. It never ends; see how deep you get.
 
